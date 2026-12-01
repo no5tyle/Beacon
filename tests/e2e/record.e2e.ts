@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fakeTerrain, logIn, navigate } from './terrain.js';
 
-test('Record moves between OAS, Roundup, Activity and SIA plan, staying the current tab', async ({
+test('Record moves between OAS, Activity and SIA plan, staying the current tab', async ({
 	page,
 	isMobile
 }) => {
@@ -9,9 +9,7 @@ test('Record moves between OAS, Roundup, Activity and SIA plan, staying the curr
 	await logIn(page);
 	await navigate(page, 'oas/sign-off/');
 	const record = page.getByRole('navigation', { name: 'Record' });
-	await expect(record.getByRole('link')).toHaveText(['OAS', 'Roundup', 'Activity', 'SIA']);
-	await record.getByRole('link', { name: 'Roundup' }).click();
-	await expect(page.locator('h2')).toHaveText('Roundup');
+	await expect(record.getByRole('link')).toHaveText(['OAS', 'Activity', 'SIA']);
 	await record.getByRole('link', { name: 'Activity' }).click();
 	await expect(page.locator('h2')).toHaveText('Log an Activity');
 	await expect(record.getByRole('link', { name: 'Activity' })).toHaveAttribute(

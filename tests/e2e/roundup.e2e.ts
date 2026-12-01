@@ -163,7 +163,7 @@ test('works through statement by statement, saving them together at the end', as
 test('by statement, Save now saves the ticks so far', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'record/roundup/?ids=unit-1-m1');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
 	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
@@ -180,7 +180,7 @@ test('by statement, Save now saves the ticks so far', async ({ page }) => {
 test('a stage none of them is working on can be added, for all of them', async ({ page }) => {
 	await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'record/roundup/?ids=unit-1-m0');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m0');
 	await chooseStatements(page);
 	await page.getByLabel('Add another stage').selectOption({ label: 'Cycling 2' });
 	await expect(page.locator('.stage-card', { hasText: 'Cycling Stage 2' })).toBeVisible();
@@ -189,7 +189,7 @@ test('a stage none of them is working on can be added, for all of them', async (
 test('leaving with ticks not yet saved asks first', async ({ page }) => {
 	await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'record/roundup/?ids=unit-1-m1');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
 	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
@@ -219,7 +219,7 @@ test('after finishing, the same statements with other youth, or the same youth w
 }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'record/roundup/?ids=unit-1-m1');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
 	// Liam's Bushwalking 3 review statement
 	await page
@@ -263,7 +263,7 @@ test('after finishing, the same statements with other youth, or the same youth w
 test('youth are listed by patrol, a whole patrol picked at once', async ({ page }) => {
 	await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'record/roundup/');
+	await navigate(page, 'progress/roundup/');
 	await expect(page.getByRole('tab', { name: 'By patrol' })).toHaveAttribute(
 		'aria-selected',
 		'true'
@@ -289,14 +289,14 @@ test('youth are listed by patrol, a whole patrol picked at once', async ({ page 
 		/Noah Jones/
 	]);
 	await navigate(page, 'insights/');
-	await navigate(page, 'record/roundup/');
+	await navigate(page, 'progress/roundup/');
 	await expect(page.getByRole('tab', { name: 'By name' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('a whole stage can be picked at once, and unpicked', async ({ page }) => {
 	await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'record/roundup/?ids=unit-1-m0');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m0');
 	await chooseStatements(page);
 	// Ava's Bushwalking 4 has three statements still to do of its seven
 	await page.getByRole('button', { name: 'Select all of Bushwalking Stage 4' }).click();
@@ -311,4 +311,22 @@ test('a whole stage can be picked at once, and unpicked', async ({ page }) => {
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
 	await page.getByRole('button', { name: 'Select all of Bushwalking Stage 4' }).click();
 	await expect(page.locator('.action-bar')).toContainText('1 statement');
+});
+
+test('Roundup is under Youth, and an old Record link still finds it', async ({
+	page,
+	isMobile
+}) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/?ids=unit-1-m0');
+	await expect(page).toHaveURL(/\/progress\/roundup\/\?ids=unit-1-m0$/);
+	await expect(page.getByLabel('Ava Nguyen')).toBeChecked();
+	// The Youth tab is current, and back goes to the Youth list
+	const current = isMobile
+		? page.locator('.tab-bar .tab.active')
+		: page.locator('.side-link.active');
+	await expect(current).toHaveText('Youth');
+	await page.locator('.back-link', { hasText: 'Youth' }).click();
+	await expect(page).toHaveURL(/\/progress\/$/);
 });

@@ -59,6 +59,7 @@ test("a youth can't open the leaders' pages or anyone else's progress", async ({
 		'oas/sign-off/',
 		'record/activity/',
 		'record/roundup/',
+		'progress/roundup/',
 		'progress/',
 		'progress/unit-1-m1/'
 	]) {

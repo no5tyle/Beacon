@@ -585,7 +585,7 @@
 					{#if !app.isYouth}
 						<a
 							class="btn btn-sm btn-outline-primary"
-							href={pagePath(`record/roundup/?ids=${memberId}`)}>Roundup</a
+							href={pagePath(`progress/roundup/?ids=${memberId}`)}>Roundup</a
 						>
 					{/if}
 					<a
