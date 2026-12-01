@@ -11,6 +11,11 @@ These are the Blazor version of Beacon's own results, saved with the inputs that
 
 All youth in them are made up.
 
+One intended difference: the Blazor app's "only the section's stages" also hid stages below the
+section's usual ones (e.g. a Cub's Stage 1). Beacon shows those, as they're still to be done, so for
+the two units in `insights.json` with that setting the test checks Beacon finds everything the Blazor
+app did, plus those stages, rather than an identical report.
+
 ## Regenerating
 
 Only regenerate these from the Blazor app, never from the Svelte port, or the tests would just compare the port with itself. The small C# program that did this has been removed; it's in the history at commit `50255b1`, under `tests/golden/generator`.

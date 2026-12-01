@@ -491,7 +491,7 @@ describe('insights calculator', () => {
 		expect(gap.outstandingMemberIds.includes(finished.memberId)).toBe(false);
 	});
 
-	it('hides lower stages for the section', () => {
+	it('shows stages below the section, as they are still to be done', () => {
 		const { youth, requirements } = bushwalkingStage3Unit();
 		requirements.push(
 			...youth.map((y) => ({
@@ -514,18 +514,14 @@ describe('insights calculator', () => {
 			TODAY
 		);
 
-		expect(scouts.minimumStage).toBe(4);
+		expect(scouts.minimumStage).toBe(1);
 		expect(
-			scouts.requirementGaps.every((g) => g.stage >= 4),
-			'Scouts hide Stage 3 and below'
+			scouts.requirementGaps.some((g) => g.stage === 3),
+			'Scouts see Stage 3, below their usual stages'
 		).toBe(true);
 		expect(scouts.requirementGaps.some((g) => g.stage === 4)).toBe(true);
-		expect(scouts.nextStageDemand.every((d) => d.stage >= 4)).toBe(true);
-		expect(cubs.minimumStage).toBe(2);
-		expect(
-			cubs.requirementGaps.some((g) => g.stage === 3),
-			'Cubs only hide Stage 1'
-		).toBe(true);
+		expect(cubs.minimumStage).toBe(1);
+		expect(cubs.requirementGaps.some((g) => g.stage === 3)).toBe(true);
 		expect(shown.minimumStage).toBe(1);
 		expect(shown.requirementGaps.some((g) => g.stage === 3)).toBe(true);
 	});
@@ -563,7 +559,8 @@ describe('insights calculator', () => {
 
 		const settings = defaultInsightsSettings();
 		expect([minimumStage(settings, 'joey'), maximumStage(settings, 'joey')]).toEqual([1, 1]);
-		expect([minimumStage(settings, 'cub'), maximumStage(settings, 'cub')]).toEqual([2, 3]);
+		// A Cub's Stage 1 is shown when it's not done; only stages above Stage 3 are left out
+		expect([minimumStage(settings, 'cub'), maximumStage(settings, 'cub')]).toEqual([1, 3]);
 		settings.sectionStagesOnly = false;
 		expect([minimumStage(settings, 'cub'), maximumStage(settings, 'cub')]).toEqual([1, 9]);
 	});

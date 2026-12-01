@@ -171,10 +171,10 @@
 			(suppressLastName ? 1 : 0)
 	);
 
+	// The highest stage shown when limited to the section's: every stage below it is shown too
 	function stageRangeDisplay(rules: SectionRules): string {
-		const low = Math.max(1, rules.lowestStageShown);
-		const high = Math.min(Math.max(rules.highestStageShown, low), 9);
-		return low === high ? `Stage ${low}` : `Stages ${low}-${high}`;
+		const high = Math.min(Math.max(rules.highestStageShown, rules.lowestStageShown, 1), 9);
+		return `up to Stage ${high}`;
 	}
 
 	const toggle = (list: string[], key: string) =>
@@ -337,7 +337,7 @@
 						class="form-check-input"
 						bind:checked={settings.sectionStagesOnly}
 					/>
-					<span>Only the section's stages ({stageRangeDisplay(sectionRules)})</span>
+					<span>Leave out stages above the section's ({stageRangeDisplay(sectionRules)})</span>
 				</label>
 				<label class="filter-row">
 					<input

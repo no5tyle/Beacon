@@ -141,7 +141,10 @@ export interface InsightsSettings {
 	 * Peak award stage progression counts always include every stream.
 	 */
 	includeNonCoreOAS: boolean;
-	/** Only show the OAS stages the section typically works on, e.g. Stages 2 and 3 for Cubs */
+	/**
+	 * Leave out OAS stages above the ones the section typically works on, e.g. above Stage 3 for Cubs.
+	 * Stages below are always shown, as they're still to be done if they aren't
+	 */
 	sectionStagesOnly: boolean;
 	sections: SectionRules[];
 }
@@ -199,12 +202,18 @@ export function rulesFor(settings: InsightsSettings, section: string): SectionRu
 	);
 }
 
+/**
+ * The lowest stage Insights shows: always Stage 1. A stage below the section's usual ones (e.g. Stage 1
+ * for a Cub) is still to be done if it isn't, so it's never hidden; only stages above the section are
+ */
 export function minimumStage(settings: InsightsSettings, section: string): number {
-	return settings.sectionStagesOnly ? Math.max(1, rulesFor(settings, section).lowestStageShown) : 1;
+	void settings;
+	void section;
+	return 1;
 }
 
 export function maximumStage(settings: InsightsSettings, section: string): number {
 	if (!settings.sectionStagesOnly) return 9;
-	const lowest = minimumStage(settings, section);
-	return Math.min(Math.max(rulesFor(settings, section).highestStageShown, lowest), 9);
+	const rules = rulesFor(settings, section);
+	return Math.min(Math.max(rules.highestStageShown, rules.lowestStageShown, 1), 9);
 }
