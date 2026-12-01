@@ -438,7 +438,9 @@
 								<a
 									class="btn btn-sm btn-outline-primary record-stage"
 									href={pagePath(
-										`progress/${memberId}/record-oas/?stream=${stage.stream}&stage=${stage.stage}`
+										app.isYouth
+											? `progress/${memberId}/record-oas/?stream=${stage.stream}&stage=${stage.stage}`
+											: `progress/roundup/?ids=${memberId}&start=statements`
 									)}>Record statements</a
 								>
 							{/if}
@@ -589,18 +591,14 @@
 		<div class="section-head">
 			<h3>Outdoor Adventure Skills</h3>
 			{#if !app.isYouth || memberId === app.memberId}
-				<span class="head-links">
-					{#if !app.isYouth}
-						<a
-							class="btn btn-sm btn-outline-primary"
-							href={pagePath(`progress/roundup/?ids=${memberId}`)}>Roundup</a
-						>
-					{/if}
-					<a
-						class="btn btn-sm btn-outline-primary"
-						href={pagePath(`progress/${memberId}/record-oas/`)}>Record OAS</a
-					>
-				</span>
+				<a
+					class="btn btn-sm btn-outline-primary"
+					href={pagePath(
+						app.isYouth
+							? `progress/${memberId}/record-oas/`
+							: `progress/roundup/?ids=${memberId}&start=statements`
+					)}>{app.isYouth ? 'Record OAS' : 'Sign off'}</a
+				>
 			{/if}
 		</div>
 		<section class="card oas-card">

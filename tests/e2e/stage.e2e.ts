@@ -52,15 +52,19 @@ test('signing off from a stage picks the statements and the youth who need them'
 	await expect(page.locator('.action-bar')).toContainText('2 statements, 2 youth');
 	await page.getByRole('button', { name: 'Sign these off' }).click();
 
+	// Sign off, statements first, with the stage's statements picked and the youth who need them chosen
 	await expect(page).toHaveURL(/\/oas\/sign-off\/\?template=/);
 	await expect(page.locator('.subtitle')).toContainText('Camping Stage 2 · 2 statements');
 	await expect(page.locator('.pick-row', { hasText: 'Liam Smith' }).locator('input')).toBeChecked();
 	await expect(page.locator('.pick-row', { hasText: 'Mia Brown' }).locator('input')).toBeChecked();
-	await page.getByRole('button', { name: 'Review 2 youth' }).click();
-	await page.getByRole('button', { name: 'Sign off 2 youth' }).click();
-	await expect(page.locator('.result-row')).toHaveCount(2);
-	await expect(page.locator('.result-row', { hasText: 'Mia Brown' })).toContainText(
-		'Saved 2 statements'
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await page.getByRole('button', { name: 'Tick everyone' }).click();
+	await page.getByRole('button', { name: 'Next' }).click();
+	await page.getByRole('button', { name: 'Tick everyone' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary-youth')).toHaveCount(2);
+	await expect(page.locator('.summary-youth', { hasText: 'Mia Brown' }).locator('li')).toHaveCount(
+		2
 	);
 	expect(terrain.writes.filter((w) => w.request.includes('/achievements'))).toHaveLength(2);
 });

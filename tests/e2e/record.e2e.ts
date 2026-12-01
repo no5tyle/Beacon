@@ -510,7 +510,7 @@ test('after logging an activity, sign off OAS for those who came, starting with 
 	const next = page.locator('.sign-off-next');
 	await expect(next).toContainText('starting with Knots & Lashings');
 	await next.getByRole('link', { name: 'Sign off for these 2' }).click();
-	await expect(page.locator('h2')).toHaveText('Roundup');
+	await expect(page.locator('h2')).toHaveText('Sign off');
 	await expect(page.locator('.subtitle')).toHaveText('For Liam and Mia');
 	await expect(page.locator('.theme-filter summary')).toContainText('Knots & Lashings');
 	await expect(page.locator('.stage-card .pick-row').first()).toContainText('reef knot');

@@ -162,7 +162,7 @@
 		</div>
 		{#if youth.length > 0}
 			<span class="head-links">
-				<a class="btn btn-outline-primary btn-sm" href={pagePath('progress/roundup/')}>Roundup</a>
+				<a class="btn btn-outline-primary btn-sm" href={pagePath('progress/roundup/')}>Sign off</a>
 				<a class="btn btn-outline-primary btn-sm" href={pagePath('progress/report/')}
 					><Icon name="print" /> Reports</a
 				>

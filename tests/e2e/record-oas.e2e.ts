@@ -4,10 +4,9 @@ import { fakeTerrain, logIn, navigate } from './terrain.js';
 test('records the rest of a stage for one youth, then submits it for review', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'progress/');
-	await page.locator('.youth').first().click();
-	// Opened from the stage in their insights, so it starts on that stage
-	await page.getByRole('link', { name: 'Record statements' }).first().click();
+	// Leaders sign off from a youth's page now (see the next test); the page for one youth and stage is
+	// still reached by its address, and is how youth record their own
+	await navigate(page, 'progress/unit-1-m0/record-oas/?stream=bushwalking&stage=4');
 	await expect(page.locator('h2')).toHaveText('Record OAS for Ava Nguyen');
 	await expect(page.locator('#stage option:checked')).toHaveText('Bushwalking 4');
 	await expect(page.getByText('4 of 7 done in Terrain')).toBeVisible();
@@ -46,13 +45,42 @@ test('records the rest of a stage for one youth, then submits it for review', as
 	expect(terrain.writes.some((w) => w.request.endsWith('/submit-on-behalf'))).toBe(true);
 });
 
-test('starts a stage a youth has no record for', async ({ page }) => {
+test('a leader signs off one youth from their page: the statements ticked are signed off', async ({
+	page
+}) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'progress/');
-	await page.locator('.youth', { hasText: 'Noah Jones' }).click();
-	await page.getByRole('tab', { name: 'Records' }).click();
-	await page.locator('a[href$="/record-oas/"]').click();
+	await page.locator('.youth').first().click();
+	// Next steps' Record statements on a stage opens Sign off with them, on their stages
+	await page.getByRole('link', { name: 'Record statements' }).first().click();
+	await expect(page.locator('h2')).toHaveText('Sign off');
+	await expect(page.locator('.subtitle')).toHaveText('For Ava');
+	await page.getByRole('button', { name: 'Select all of Bushwalking Stage 4' }).click();
+	// One youth: no working through, the statements picked are the ones they've shown
+	await page.getByRole('button', { name: 'Sign off 3 statements' }).click();
+	await expect(page.locator('.summary-youth', { hasText: 'Ava Nguyen' }).locator('li')).toHaveCount(
+		3
+	);
+	const save = terrain.writes.find((w) =>
+		w.request.startsWith('PUT achievements/members/unit-1-m0')
+	);
+	expect((save!.body as { answers: Record<string, unknown> }).answers).toMatchObject({
+		bushwalking_4_knots: true,
+		bushwalking_4_review: true,
+		logbook_up_to_date: true
+	});
+	// Now complete, it can go to the Unit Council
+	await expect(page.locator('.ready')).toContainText("Ava's Bushwalking Stage 4");
+	await page.getByRole('button', { name: 'Submit 1 for review' }).click();
+	await expect(page.locator('.result-row')).toContainText('Submitted for review');
+	expect(terrain.writes.some((w) => w.request.endsWith('/submit-on-behalf'))).toBe(true);
+});
+
+test('starts a stage a youth has no record for', async ({ page }) => {
+	const terrain = await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/unit-1-m3/record-oas/');
 	await page.selectOption('#stage', { label: 'Camping 1' });
 	await expect(page.getByText('0 of 7 done in Terrain')).toBeVisible();
 	await expect(page.locator('.card-head .badge')).toHaveText('Not started');

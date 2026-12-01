@@ -1,34 +1,51 @@
+// Sign off from Record: the statements first, stage by stage, then the youth, then working through
 import { expect, test } from '@playwright/test';
 import { fakeTerrain, logIn, navigate } from './terrain.js';
 
-test('signs off statements for several youth at once', async ({ page }) => {
+const saves = (writes: { request: string }[]) =>
+	writes.filter(
+		(w) => w.request.startsWith('POST achievements') || w.request.startsWith('PUT achievements')
+	);
+
+test('signs off statements for several youth at once, statements first', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'oas/sign-off/');
-	await expect(page.locator('h2')).toHaveText('Record OAS');
-
+	await expect(page.locator('h2')).toHaveText('Sign off');
+	await expect(page.getByRole('tab', { name: 'Statements first' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await page.getByRole('button', { name: 'Camping', exact: true }).click();
 	await page.getByRole('button', { name: 'Stage 2', exact: true }).click();
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
 	await page.getByLabel('I can treat a blister and a minor cut with first aid.').check();
 	await page.getByRole('button', { name: 'Choose youth' }).click();
 
-	// Ava has the stage, so she can't be picked; Liam already has some statements
-	const ava = page.locator('.pick-row', { hasText: 'Ava Nguyen' });
-	await expect(ava.locator('input')).toBeDisabled();
-	await page.getByRole('button', { name: 'Select everyone who needs it' }).click();
-	await expect(page.getByRole('button', { name: 'Review 3 youth' })).toBeEnabled();
-	await page.getByRole('button', { name: 'Review 3 youth' }).click();
+	// Ava has the stage, so she can't be picked
+	await expect(page.locator('.subtitle')).toHaveText('Camping Stage 2 · 2 statements');
+	await expect(
+		page.locator('.pick-row', { hasText: 'Ava Nguyen' }).locator('input')
+	).toBeDisabled();
+	await page.getByRole('button', { name: 'Everyone who needs them' }).click();
+	await expect(page.locator('.action-bar')).toContainText('3 youth');
+	await page.getByRole('button', { name: 'Work through' }).click();
 
-	await page.getByRole('button', { name: 'Sign off 3 youth' }).click();
-	await expect(page.locator('.result-row')).toHaveCount(3);
-	await expect(page.locator('.result-row', { hasText: 'Noah Jones' })).toContainText(
-		'Saved 2 statements'
+	// By statement, as suits signing off a group, ticking everyone who did it
+	await expect(page.getByRole('tab', { name: 'By statement' })).toHaveAttribute(
+		'aria-selected',
+		'true'
 	);
-	const saves = terrain.writes.filter(
-		(w) => w.request.startsWith('POST achievements') || w.request.startsWith('PUT achievements')
+	await page.getByRole('button', { name: 'Tick everyone' }).click();
+	await page.getByRole('button', { name: 'Next' }).click();
+	await page.getByRole('button', { name: 'Tick everyone' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary-youth')).toHaveCount(3);
+	await expect(page.locator('.summary-youth', { hasText: 'Noah Jones' }).locator('li')).toHaveCount(
+		2
 	);
-	expect(saves).toHaveLength(3);
+	// One save for each youth
+	expect(saves(terrain.writes)).toHaveLength(3);
 	await expect(page.getByRole('button', { name: 'New sign off' })).toBeVisible();
 });
 
@@ -36,14 +53,13 @@ test('signs off statements from more than one stream together', async ({ page })
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'oas/sign-off/');
-
 	await page.getByRole('button', { name: 'Camping', exact: true }).click();
 	await page.getByRole('button', { name: 'Stage 2', exact: true }).click();
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
 	await page.getByRole('button', { name: /^Bushwalking/ }).click();
 	await page.getByRole('button', { name: 'Stage 4', exact: true }).click();
 	// The stage's statements replace the last stage's once loaded
-	await expect(page.locator('.heading-row strong')).toHaveText('Bushwalking Stage 4');
+	await expect(page.locator('.stage-head strong')).toHaveText('Bushwalking Stage 4');
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
 	await page.getByLabel('I can treat a blister and a minor cut with first aid.').check();
 
@@ -58,25 +74,18 @@ test('signs off statements from more than one stream together', async ({ page })
 	await page.getByRole('button', { name: 'Choose youth' }).click();
 
 	// Ava has Camping Stage 2, but Bushwalking Stage 4 is still open
-	const ava = page.locator('.pick-row', { hasText: 'Ava Nguyen' });
-	await expect(ava.locator('input')).toBeEnabled();
-	await page.getByRole('button', { name: 'Select everyone who needs it' }).click();
-	await page.getByRole('button', { name: 'Review 4 youth' }).click();
-	await expect(page.locator('.review')).toContainText('Camping Stage 2');
-	await expect(page.locator('.review')).toContainText('Bushwalking Stage 4');
-
-	await page.getByRole('button', { name: 'Sign off 4 youth' }).click();
-	await expect(page.getByRole('button', { name: 'New sign off' })).toBeVisible();
-	await expect(page.locator('.result-row', { hasText: 'Noah Jones' })).toContainText(
-		'Saved 3 statements'
-	);
-	const saves = terrain.writes.filter(
-		(w) => w.request.startsWith('POST achievements') || w.request.startsWith('PUT achievements')
-	);
+	await expect(page.locator('.pick-row', { hasText: 'Ava Nguyen' }).locator('input')).toBeEnabled();
+	await page.getByRole('button', { name: 'Everyone who needs them' }).click();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	for (let i = 0; i < 3; i++) {
+		await page.getByRole('button', { name: 'Tick everyone' }).click();
+		await page.getByRole('button', { name: i < 2 ? 'Next' : 'Finish' }).click();
+	}
+	await expect(page.locator('.summary')).toBeVisible();
 	// One save for each youth and stage with something new: Ava only needed Bushwalking
-	expect(saves).toHaveLength(7);
-	await expect(page.locator('.result-row', { hasText: 'Ava Nguyen' })).toContainText(
-		'Saved 1 statement'
+	expect(saves(terrain.writes)).toHaveLength(7);
+	await expect(page.locator('.summary-youth', { hasText: 'Ava Nguyen' })).not.toContainText(
+		'Camping Stage 2'
 	);
 });
 
@@ -89,11 +98,9 @@ test('picked statements can be cleared by stream, or all at once', async ({ page
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
 	await page.getByRole('button', { name: /^Bushwalking/ }).click();
 	await page.getByRole('button', { name: 'Stage 4', exact: true }).click();
-	// The stage's statements replace the last stage's once loaded
-	await expect(page.locator('.heading-row strong')).toHaveText('Bushwalking Stage 4');
+	await expect(page.locator('.stage-head strong')).toHaveText('Bushwalking Stage 4');
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
 
-	// Both listed before clearing: the second stream's pick moves the card's buttons as it arrives
 	await expect(page.locator('.picked-row')).toHaveCount(2);
 	await page.getByRole('button', { name: 'Clear Camping' }).click();
 	await expect(page.locator('.picked-row')).toHaveText([/Bushwalking Stage 4/]);
@@ -117,13 +124,25 @@ test('back is top left, naming the step it goes back to; the action bar only mov
 	await page.getByRole('button', { name: 'Choose youth' }).click();
 
 	await expect(page.locator('.record-switch')).toHaveCount(0);
-	await expect(page.locator('.action-bar button')).toHaveText([/Review/]);
 	await page.locator('.pick-row', { hasText: 'Noah Jones' }).locator('input').check();
-	await page.getByRole('button', { name: 'Review 1 youth' }).click();
-	await page.locator('.back-link', { hasText: 'Youth' }).click();
-	await expect(page.locator('.pick-row', { hasText: 'Noah Jones' }).locator('input')).toBeChecked();
 	await page.locator('.back-link', { hasText: 'Statements' }).click();
 	await expect(page.getByLabel('I can tie a reef knot and a clove hitch.')).toBeChecked();
+	await expect(page.locator('.record-switch')).toBeVisible();
+	await page.getByRole('button', { name: 'Choose youth' }).click();
+	await expect(page.locator('.pick-row', { hasText: 'Noah Jones' }).locator('input')).toBeChecked();
+});
+
+test('either way round: youth first from Record too', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'oas/sign-off/');
+	await page.getByRole('tab', { name: 'Youth first' }).click();
+	await expect(page.getByRole('tab', { name: 'By patrol' })).toBeVisible();
+	await page.getByLabel('Ava Nguyen').check();
+	await page.getByRole('button', { name: 'Choose statements' }).click();
+	await expect(page.locator('.subtitle')).toHaveText('For Ava');
+	// Record's switch stays for the way back
+	await page.locator('.back-link', { hasText: 'Choose youth' }).click();
 	await expect(page.locator('.record-switch')).toBeVisible();
 });
 
@@ -154,10 +173,13 @@ test('warns which verifier each stage needs when it is more than Scouting Advent
 	await page.getByRole('button', { name: 'Camping', exact: true }).click();
 	await page.getByRole('button', { name: 'Stage 2', exact: true }).click();
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
-
-	// A Verifier step comes before the youth, as these need more than SA
-	await page.getByRole('button', { name: 'Check verifier' }).click();
+	// The Verifier step is shown coming
 	await expect(page.locator('.step-bar')).toContainText('Verifier');
+	await page.getByRole('button', { name: 'Choose youth' }).click();
+	await page.locator('.pick-row', { hasText: 'Noah Jones' }).locator('input').check();
+	await page.getByRole('button', { name: 'Sign off 3 statements' }).click();
+
+	// Checked after choosing the youth, before anything is saved
 	const warning = page.locator('.verifier-levels');
 	await expect(warning).toContainText('These need more than Scouting Adventure (SA) to verify:');
 	await expect(warning.locator('li')).toHaveText([
@@ -167,22 +189,15 @@ test('warns which verifier each stage needs when it is more than Scouting Advent
 	// Not assumed to be the signed in leader: whoever holds it is entered
 	await expect(page.locator('#verifierName')).toHaveValue('');
 	await expect(page.locator('#verifierContact')).toHaveValue('');
-	const next = page.getByRole('button', { name: 'Choose youth' });
+	const next = page.getByRole('button', { name: 'Sign off 3 statements' });
 	await expect(next).toBeDisabled();
 	await page.locator('#verifierName').fill('Jo Guide');
 	await page.locator('#verifierContact').fill('jo@example.com');
 	await expect(next).toBeDisabled();
 	await page.getByLabel('Jo Guide holds these, or a youth two stages ahead verified them').check();
-	await next.click();
-	await page.locator('.pick-row', { hasText: 'Noah Jones' }).locator('input').check();
-	await page.getByRole('button', { name: /^Review/ }).click();
-	await expect(page.locator('main')).toContainText(
-		'Verified by Jo Guide (jo@example.com), checked against NAAF Appendix 1.'
-	);
-	await expect(page.getByRole('button', { name: 'Sign off 1 youth' })).toBeEnabled();
-	// Back from the youth goes to the verifier
-	await page.locator('.back-link').click();
-	await expect(page.locator('.back-link')).toHaveText(/Verifier/);
+	await expect(next).toBeEnabled();
+	// Back from the verifier goes to the youth
+	await expect(page.locator('.back-link')).toHaveText(/Choose youth/);
 });
 
 test('signs off Stage 6 and above, with no verifier step where SA is enough', async ({ page }) => {
@@ -192,11 +207,12 @@ test('signs off Stage 6 and above, with no verifier step where SA is enough', as
 	await page.getByRole('button', { name: 'Camping', exact: true }).click();
 	await page.getByRole('button', { name: 'Stage 7', exact: true }).click();
 	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
-	// Camping is SA throughout: straight to the youth
+	await expect(page.locator('.step-bar')).not.toContainText('Verifier');
 	await page.getByRole('button', { name: 'Choose youth' }).click();
-	await page.getByRole('button', { name: 'Select everyone who needs it' }).click();
-	await page.getByRole('button', { name: /^Review/ }).click();
-	await page.getByRole('button', { name: /^Sign off/ }).click();
-	await expect(page.locator('.result-row').first()).toContainText('Saved 1 statement');
-	expect(terrain.writes.length).toBeGreaterThan(0);
+	await page.getByRole('button', { name: 'Everyone who needs them' }).click();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await page.getByRole('button', { name: 'Tick everyone' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary-youth').first()).toContainText('Camping Stage 7');
+	expect(saves(terrain.writes).length).toBeGreaterThan(0);
 });

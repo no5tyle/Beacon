@@ -21,8 +21,8 @@ test('works through a theme youth by youth, saving each as they move on', async 
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'progress/');
-	await page.getByRole('link', { name: 'Roundup' }).click();
-	await expect(page.locator('h2')).toHaveText('Roundup');
+	await page.getByRole('link', { name: 'Sign off' }).click();
+	await expect(page.locator('h2')).toHaveText('Sign off');
 	await page.getByLabel('Ava Nguyen').check();
 	await page.getByLabel('Liam Smith').check();
 	await chooseStatements(page);
@@ -97,9 +97,7 @@ test('works through a theme youth by youth, saving each as they move on', async 
 test('works through statement by statement, saving them together at the end', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'progress/unit-1-m0/');
-	await page.getByRole('tab', { name: 'Records' }).click();
-	await page.getByRole('link', { name: 'Roundup' }).click();
+	await navigate(page, 'progress/roundup/?ids=unit-1-m0');
 	// Ava is already chosen
 	await expect(page.getByLabel('Ava Nguyen')).toBeChecked();
 	await page.getByLabel('Liam Smith').check();
@@ -163,16 +161,17 @@ test('works through statement by statement, saving them together at the end', as
 test('by statement, Save now saves the ticks so far', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'progress/roundup/?ids=unit-1-m1');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m1,unit-1-m2');
 	await chooseStatements(page);
 	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
 	await page.getByRole('button', { name: 'Select all shown' }).click();
 	await page.getByRole('button', { name: 'Work through' }).click();
 	await page.getByRole('tab', { name: 'By statement' }).click();
-	await page.getByLabel('Liam Smith').check();
+	const first = page.locator('.pick-row').first();
+	await first.locator('input').check();
 	await page.getByRole('button', { name: 'Save 1 tick now' }).click();
-	await expect(page.locator('.pick-row', { hasText: 'Liam Smith' })).toContainText('Saved');
+	await expect(first).toContainText('Saved');
 	expect(saves(terrain.writes)).toHaveLength(1);
 	await expect(page.locator('.action-bar')).not.toContainText('to save');
 });
@@ -189,14 +188,15 @@ test('a stage none of them is working on can be added, for all of them', async (
 test('leaving with ticks not yet saved asks first', async ({ page }) => {
 	await fakeTerrain(page);
 	await logIn(page);
-	await navigate(page, 'progress/roundup/?ids=unit-1-m1');
+	await navigate(page, 'progress/roundup/?ids=unit-1-m1,unit-1-m2');
 	await chooseStatements(page);
 	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
 	await page.getByRole('button', { name: 'Select all shown' }).click();
 	await page.getByRole('button', { name: 'Work through' }).click();
 	await page.getByRole('tab', { name: 'By statement' }).click();
-	await page.getByLabel('Liam Smith').check();
+	const first = page.locator('.pick-row').first();
+	await first.locator('input').check();
 	// Staying keeps the roundup and its tick
 	page.once('dialog', (dialog) => {
 		expect(dialog.message()).toContain('1 tick not saved to Terrain yet');
@@ -210,8 +210,8 @@ test('leaving with ticks not yet saved asks first', async ({ page }) => {
 		link.click();
 		link.remove();
 	});
-	await expect(page.locator('h2')).toHaveText('Roundup');
-	await expect(page.getByLabel('Liam Smith')).toBeChecked();
+	await expect(page.locator('h2')).toHaveText('Sign off');
+	await expect(first.locator('input')).toBeChecked();
 });
 
 test('after finishing, the same statements with other youth, or the same youth with new statements', async ({
@@ -226,10 +226,8 @@ test('after finishing, the same statements with other youth, or the same youth w
 		.locator('.stage-card', { hasText: 'Bushwalking Stage 3' })
 		.getByLabel(/I can talk about what went well/)
 		.check();
-	await page.getByRole('button', { name: 'Work through' }).click();
-	await page.getByRole('tab', { name: 'By youth' }).click();
-	await page.getByRole('button', { name: 'Tick all' }).click();
-	await page.getByRole('button', { name: 'Finish' }).click();
+	// One youth: the statement picked is signed off straight away
+	await page.getByRole('button', { name: 'Sign off 1 statement' }).click();
 	await expect(page.locator('.summary')).toBeVisible();
 
 	// The same statement, for Mia, who isn't working on that stage: it's offered for her all the same
@@ -237,13 +235,8 @@ test('after finishing, the same statements with other youth, or the same youth w
 	await expect(page.locator('.kept')).toContainText('Keeping the 1 statement');
 	await expect(page.getByLabel('Liam Smith')).not.toBeChecked();
 	await page.getByLabel('Mia Brown').check();
-	await page.getByRole('button', { name: 'Work through' }).click();
-	await expect(page.locator('.work-head h3')).toHaveText('Mia Brown');
-	await expect(page.locator('.group-title')).toHaveText(['Bushwalking Stage 3']);
-	await expect(page.locator('.pick-row')).toHaveText([/I can talk about what went well/]);
-	await page.getByRole('button', { name: 'Tick all' }).click();
-	await page.getByRole('button', { name: 'Finish' }).click();
-	await expect(page.locator('.summary-youth')).toHaveText([/Mia Brown/]);
+	await page.getByRole('button', { name: 'Sign off 1 statement' }).click();
+	await expect(page.locator('.summary-youth')).toHaveText([/Mia Brown[\s\S]*Bushwalking Stage 3/]);
 	expect(saves(terrain.writes).map((w) => w.request)).toEqual([
 		expect.stringContaining('unit-1-m1'),
 		expect.stringContaining('unit-1-m2')
