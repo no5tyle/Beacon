@@ -66,8 +66,12 @@ test('youth details: who they are, next steps, awards and records', async ({ pag
 		'aria-selected',
 		'true'
 	);
-	await expect(page.locator('.stage-detail').first()).toContainText('Bushwalking 4');
-	await expect(page.locator('.stage-detail').first()).toContainText('4/7 done');
+	// By stream, then stage, lowest first
+	await expect(page.locator('.stage-detail summary')).toHaveText([
+		/Bushcraft 3\s*not started/,
+		/Bushwalking 4\s*4\/7 done/,
+		/Camping 4\s*not started/
+	]);
 	await expect(page.getByRole('heading', { name: "Themes in what's missing" })).toBeVisible();
 
 	// Awards: each milestone once, its activities folded away, and the award as one checklist

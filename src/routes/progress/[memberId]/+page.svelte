@@ -116,6 +116,19 @@
 
 	const CORE_STREAMS = ['bushcraft', 'bushwalking', 'camping'];
 	const NON_CORE_STREAMS = ['alpine', 'cycling', 'vertical', 'aquatics', 'boating', 'paddling'];
+	// Outstanding stages by stream, core first, then stage, lowest first, so each stream reads in order
+	const streamOrder = (stream: string) => {
+		const i = [...CORE_STREAMS, ...NON_CORE_STREAMS].indexOf(stream);
+		return i < 0 ? 99 : i;
+	};
+	const outstandingStages = $derived(
+		sortBy(
+			report?.stages ?? [],
+			asc((s) => streamOrder(s.stream)),
+			asc((s) => s.stream),
+			asc((s) => s.stage)
+		)
+	);
 	const STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 	const oasStreams = $derived(
 		showNonCoreOAS ? [...CORE_STREAMS, ...NON_CORE_STREAMS] : CORE_STREAMS
@@ -392,7 +405,7 @@
 			{#if report.stages.length > 0}
 				<h3>Outstanding OAS requirements</h3>
 				<section class="card list">
-					{#each report.stages as stage (`${stage.stream}/${stage.stage}`)}
+					{#each outstandingStages as stage (`${stage.stream}/${stage.stage}`)}
 						<details class="stage-detail" open={stage.isClose}>
 							<summary>
 								<span class="stage-name">
