@@ -484,7 +484,7 @@
 				>Priority <span class="badge">{report.moveUpCandidates.length}</span></button
 			>
 			<button type="button" role="tab" aria-selected={tab === 'flow'} onclick={() => (tab = 'flow')}
-				>In & out</button
+				>Flow</button
 			>
 		</div>
 

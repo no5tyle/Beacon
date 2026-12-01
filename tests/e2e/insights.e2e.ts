@@ -9,7 +9,7 @@ test('analyses the unit as soon as it opens', async ({ page }) => {
 	await expect(page.locator('.insights-summary')).toContainText('1 moving up within 6 months');
 
 	// Opens on what to run next: skill themes and milestone balance, with the tabs in plain words
-	await expect(page.getByRole('tab')).toHaveText(['Run next', 'Gaps', /Priority\s*1/, 'In & out']);
+	await expect(page.getByRole('tab')).toHaveText(['Run next', 'Gaps', /Priority\s*1/, 'Flow']);
 	await expect(page.getByRole('tab', { name: 'Run next' })).toHaveAttribute(
 		'aria-selected',
 		'true'
@@ -102,7 +102,7 @@ test('Flow shows who moves up into and out of the unit each term, and the patrol
 	await fakeTerrain(page, { units });
 	await logIn(page);
 	await page.selectOption('#page-unit', 'unit-1');
-	await page.getByRole('tab', { name: 'In & out' }).click();
+	await page.getByRole('tab', { name: 'Flow' }).click();
 	const terms = page.locator('.chart > li');
 	await expect(terms).toHaveCount(4);
 	// Ava moves up to Venturers and Oscar and Ella come up from Cubs over the year; Jack isn't due yet
@@ -130,7 +130,7 @@ test('Flow without a leader role in the section below shows only youth moving up
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await page.getByRole('tab', { name: 'In & out' }).click();
+	await page.getByRole('tab', { name: 'Flow' }).click();
 	await expect(page.locator('.alert-info')).toContainText(
 		'Youth coming up from the Cubs show once you have a leader role in a Cub unit'
 	);
@@ -142,7 +142,7 @@ test('Flow for Joeys shows only those moving up to Cubs', async ({ page }) => {
 	await fakeTerrain(page, { units: [{ id: 'joey-1', name: 'Mt Example Joeys', section: 'joey' }] });
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await page.getByRole('tab', { name: 'In & out' }).click();
+	await page.getByRole('tab', { name: 'Flow' }).click();
 	await expect(page.locator('.alert-info')).toContainText('New Joeys join from outside Scouts');
 	await expect(page.locator('.leaving')).toContainText(/Moving up to Cubs\s*1/);
 	await expect(page.locator('.chart')).toContainText('Ruby Tan');
