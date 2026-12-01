@@ -240,3 +240,36 @@ test('after finishing, the same statements with other youth, or the same youth w
 			.getByLabel(/I can talk about what went well/)
 	).toBeDisabled();
 });
+
+test('youth are listed by patrol, a whole patrol picked at once', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/');
+	await expect(page.getByRole('tab', { name: 'By patrol' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	const wombat = page.getByRole('region', { name: 'Wombat' });
+	await expect(page.locator('.patrol .group-title')).toHaveText(['Kookaburra', 'Wombat']);
+	await expect(wombat.locator('.pick-row')).toHaveText([/Mia Brown/, /Noah Jones/]);
+	await wombat.getByRole('button', { name: 'All Wombat' }).click();
+	await expect(page.getByLabel('Mia Brown')).toBeChecked();
+	await expect(page.getByLabel('Noah Jones')).toBeChecked();
+	await expect(page.getByLabel('Ava Nguyen')).not.toBeChecked();
+	await expect(page.locator('.action-bar')).toContainText('2 youth');
+	// And again for none of them
+	await wombat.getByRole('button', { name: 'None' }).click();
+	await expect(page.locator('.action-bar')).toContainText('0 youth');
+
+	// By name, everyone in one list, remembered for next time
+	await page.getByRole('tab', { name: 'By name' }).click();
+	await expect(page.locator('.pick-row')).toHaveText([
+		/Ava Nguyen\s*Kookaburra/,
+		/Liam Smith/,
+		/Mia Brown\s*Wombat/,
+		/Noah Jones/
+	]);
+	await navigate(page, 'insights/');
+	await navigate(page, 'record/roundup/');
+	await expect(page.getByRole('tab', { name: 'By name' })).toHaveAttribute('aria-selected', 'true');
+});

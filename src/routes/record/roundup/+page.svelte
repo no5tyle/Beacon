@@ -30,7 +30,7 @@
 		type UnitOASRecord
 	} from '#lib/model/oas/signOff.js';
 	import type { OASStage } from '#lib/model/oas/templates.js';
-	import { asc, distinct, sortBy } from '#lib/model/util.js';
+	import { asc, distinct, groupBy, sortBy } from '#lib/model/util.js';
 	import { app, members, oas, recording } from '#lib/services/index.js';
 	import type { MemberSummary } from '#lib/services/members.js';
 	import { OASService } from '#lib/services/oas.js';
@@ -51,6 +51,7 @@
 	type Standing = 'none' | 'locked' | 'done' | 'open';
 
 	const MODE_KEY = 'beacon-roundup-mode';
+	const YOUTH_BY_KEY = 'beacon-roundup-youth-by';
 
 	let step = $state<Step>('youth');
 	let youth = $state<MemberSummary[]>([]);
@@ -72,6 +73,10 @@
 	let message = $state('');
 	let problems = $state<string[]>([]);
 	let submitOutcomes = $state<Record<string, SignOffOutcome>>({});
+
+	// Youth listed by patrol, as a roundup is often done with one, or by name
+	let youthBy = $state<'patrol' | 'name'>(readSetting(YOUTH_BY_KEY) === 'name' ? 'name' : 'patrol');
+	$effect(() => writeSetting(YOUTH_BY_KEY, youthBy));
 
 	const unitId = $derived(app.unitId);
 	$effect(() => writeSetting(MODE_KEY, mode));
@@ -117,6 +122,23 @@
 		ids.length <= 1
 			? ids.map(firstName).join('')
 			: `${ids.slice(0, -1).map(firstName).join(', ')} and ${firstName(ids.at(-1)!)}`;
+
+	const NO_PATROL = 'No patrol';
+	const patrols = $derived(
+		sortBy(
+			groupBy(youth, (m) => m.patrolName || NO_PATROL),
+			asc((g) => g.key === NO_PATROL),
+			asc((g) => g.key)
+		)
+	);
+	const allChosen = (list: MemberSummary[]) => list.every((m) => chosen.includes(m.id));
+	/** Picks everyone in the patrol, or, when they all are already, none of them */
+	function togglePatrol(list: MemberSummary[]) {
+		const ids = list.map((m) => m.id);
+		chosen = allChosen(list)
+			? chosen.filter((id) => !ids.includes(id))
+			: youth.filter((y) => ids.includes(y.id) || chosen.includes(y.id)).map((y) => y.id);
+	}
 
 	function toggleYouth(memberId: string, on: boolean) {
 		chosen = on
@@ -642,7 +664,7 @@
 				they're working on, and go through them youth by youth or statement by statement.
 			</p>
 		{/if}
-		{#each youth as member (member.id)}
+		{#snippet youthRow(member: MemberSummary, showPatrol: boolean)}
 			<label class="pick-row">
 				<input
 					type="checkbox"
@@ -651,14 +673,52 @@
 					onchange={(e) => toggleYouth(member.id, e.currentTarget.checked)}
 				/>
 				<span class="grow">
-					{member.firstName}
-					{members.lastName(member)}
-					<small class="detail muted">{member.patrolName}</small>
+					{`${member.firstName} ${members.lastName(member)}`}
+					{#if showPatrol && member.patrolName}<small class="detail muted"
+							>{member.patrolName}</small
+						>{:else if member.patrolDuty}<small class="detail muted">{member.patrolDuty}</small
+						>{/if}
 				</span>
 			</label>
-		{:else}
+		{/snippet}
+		{#if youth.length === 0}
 			<p class="muted">Loading the unit's youth...</p>
-		{/each}
+		{:else}
+			<div class="tabs youth-by" role="tablist" aria-label="List youth">
+				<button
+					type="button"
+					role="tab"
+					aria-selected={youthBy === 'patrol'}
+					onclick={() => (youthBy = 'patrol')}>By patrol</button
+				>
+				<button
+					type="button"
+					role="tab"
+					aria-selected={youthBy === 'name'}
+					onclick={() => (youthBy = 'name')}>By name</button
+				>
+			</div>
+			{#if youthBy === 'patrol'}
+				{#each patrols as patrol (patrol.key)}
+					<section class="patrol" aria-label={patrol.key}>
+						<div class="patrol-head">
+							<span class="group-title">{patrol.key}</span>
+							<button
+								type="button"
+								class="btn btn-link btn-sm"
+								onclick={() => togglePatrol(patrol.items)}
+								>{allChosen(patrol.items)
+									? 'None'
+									: `All ${patrol.key === NO_PATROL ? 'without a patrol' : patrol.key}`}</button
+							>
+						</div>
+						{#each patrol.items as member (member.id)}{@render youthRow(member, false)}{/each}
+					</section>
+				{/each}
+			{:else}
+				{#each youth as member (member.id)}{@render youthRow(member, true)}{/each}
+			{/if}
+		{/if}
 		<div class="action-bar">
 			<span class="small muted">{chosen.length} youth</span>
 			{#if keptCount > 0}
@@ -1141,6 +1201,16 @@
 
 	.ready .btn {
 		margin-top: 0.5rem;
+	}
+
+	.youth-by {
+		margin-bottom: 0.5rem;
+	}
+
+	.patrol-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
 	}
 
 	.again {
