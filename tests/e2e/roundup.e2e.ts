@@ -292,3 +292,23 @@ test('youth are listed by patrol, a whole patrol picked at once', async ({ page 
 	await navigate(page, 'record/roundup/');
 	await expect(page.getByRole('tab', { name: 'By name' })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a whole stage can be picked at once, and unpicked', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/?ids=unit-1-m0');
+	await chooseStatements(page);
+	// Ava's Bushwalking 4 has three statements still to do of its seven
+	await page.getByRole('button', { name: 'Select all of Bushwalking Stage 4' }).click();
+	await expect(page.locator('.action-bar')).toContainText('3 statements');
+	await expect(
+		page.locator('.stage-card', { hasText: 'Bushwalking Stage 4' }).locator('input:checked')
+	).toHaveCount(3);
+	await page.getByRole('button', { name: 'Select none of Bushwalking Stage 4' }).click();
+	await expect(page.locator('.action-bar')).toContainText('0 statements');
+	// Within a theme filter, only the statements it shows
+	await page.getByText('Show by theme').click();
+	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await page.getByRole('button', { name: 'Select all of Bushwalking Stage 4' }).click();
+	await expect(page.locator('.action-bar')).toContainText('1 statement');
+});

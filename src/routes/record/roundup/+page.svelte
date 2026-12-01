@@ -289,6 +289,22 @@
 			: s.statements.filter(
 					(st) => themeFilter.includes(themeOf(st)) && needing(s, st.inputId).length > 0
 				);
+	// A stage's statements shown that someone still needs: all picked at once, or, when they are, none
+	const stagePickable = (s: RoundupStage) =>
+		shownStatements(s).filter((st) => needing(s, st.inputId).length > 0);
+	const stageAllPicked = (s: RoundupStage) => {
+		const list = stagePickable(s);
+		return list.length > 0 && list.every((st) => isPicked(s, st.inputId));
+	};
+	function toggleStage(s: RoundupStage) {
+		const ids = stagePickable(s).map((st) => st.inputId);
+		const now = picked[s.stage.templateLink] ?? [];
+		setPicked(
+			s,
+			stageAllPicked(s) ? now.filter((id) => !ids.includes(id)) : distinct([...now, ...ids])
+		);
+	}
+
 	function selectShown() {
 		for (const s of stages)
 			for (const st of shownStatements(s))
@@ -802,8 +818,22 @@
 			{#each stages.filter((s) => shownStatements(s).length > 0) as s (s.stage.templateLink)}
 				<section class="stage-card">
 					<div class="stage-head">
-						<strong>{stageName(s.stage)}</strong>
-						<span class="small muted">{names(s.youthIds.filter((id) => chosen.includes(id)))}</span>
+						<span class="stage-name">
+							<strong>{stageName(s.stage)}</strong>
+							<span class="small muted"
+								>{names(s.youthIds.filter((id) => chosen.includes(id)))}</span
+							>
+						</span>
+						{#if stagePickable(s).length > 0}
+							<button
+								type="button"
+								class="btn btn-link btn-sm"
+								aria-label="{stageAllPicked(s) ? 'Select none of' : 'Select all of'} {stageName(
+									s.stage
+								)}"
+								onclick={() => toggleStage(s)}>{stageAllPicked(s) ? 'None' : 'Select all'}</button
+							>
+						{/if}
 					</div>
 					{#each shownStatements(s) as st (st.inputId)}
 						{@const need = needing(s, st.inputId)}
@@ -1163,6 +1193,13 @@
 		gap: 0.75rem;
 		padding-bottom: 0.25rem;
 		border-bottom: 2px solid var(--border);
+	}
+
+	.stage-name {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.6rem;
 	}
 
 	.add-stage {
