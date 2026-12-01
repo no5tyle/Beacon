@@ -815,7 +815,7 @@
 			{/if}
 		</p>
 
-		<!-- Search first; the other filters fold away behind a button saying how many are set -->
+		<!-- Search first; the other filters fold away behind Filters, below, saying how many are set -->
 		<div class="search-row">
 			<div class="field">
 				<label class="form-label small" for="search">Search</label>
@@ -827,17 +827,24 @@
 					bind:value={search}
 				/>
 			</div>
-			<button
-				type="button"
-				class="btn labelled-btn {pageFiltersOpen ? 'btn-primary' : 'btn-outline-primary'}"
-				aria-expanded={pageFiltersOpen}
-				aria-controls="reference-filters"
-				onclick={() => (pageFiltersOpen = !pageFiltersOpen)}
-				><Icon name="list" /> Filters{#if setFilterCount > 0}&nbsp;<span class="badge"
-						>{setFilterCount}</span
-					>{/if}</button
-			>
 		</div>
+	</div>
+	<!-- Filters with the other buttons, its filters opening below them -->
+	<div class="button-row no-print">
+		<button
+			type="button"
+			class="btn labelled-btn {pageFiltersOpen ? 'btn-primary' : 'btn-outline-primary'}"
+			aria-expanded={pageFiltersOpen}
+			aria-controls="reference-filters"
+			onclick={() => (pageFiltersOpen = !pageFiltersOpen)}
+			><Icon name="list" /> Filters{#if setFilterCount > 0}&nbsp;<span class="badge"
+					>{setFilterCount}</span
+				>{/if}</button
+		>
+		{@render starredButton()}
+		{@render shareAndPrint()}
+	</div>
+	<div class="no-print">
 		{#if pageFiltersOpen}
 			<div id="reference-filters" class="page-filters">
 				{@render filterControls()}
@@ -846,10 +853,6 @@
 				>
 			</div>
 		{/if}
-	</div>
-	<div class="button-row no-print">
-		{@render starredButton()}
-		{@render shareAndPrint()}
 	</div>
 
 	{@render resultsList()}

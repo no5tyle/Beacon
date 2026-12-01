@@ -243,7 +243,12 @@
 										>{/if}
 									{#if member.unitCouncil}<span
 											class="badge badge-plain council"
-											title="On the Unit Council">Council</span
+											title="On the Unit Council"
+											aria-label="On the Unit Council"
+											><span class="council-long" aria-hidden="true">Council</span><span
+												class="council-short"
+												aria-hidden="true">UC</span
+											></span
 										>{/if}
 									{#if grouping !== 'patrol' && member.patrolName}<span
 											class="small muted patrol-name">{member.patrolName}</span
@@ -315,6 +320,21 @@
 	.page-head .btn {
 		flex-shrink: 0;
 		margin-top: 0.4rem;
+	}
+
+	/* "Council" where there's room; on a phone "UC", so the move up badge keeps its words */
+	.council-short {
+		display: none;
+	}
+
+	@media (max-width: 480px) {
+		.council-long {
+			display: none;
+		}
+
+		.council-short {
+			display: inline;
+		}
 	}
 
 	.group-by {
