@@ -763,24 +763,34 @@
 			<p class="muted">Loading the stages they're working on...</p>
 		{:else}
 			{#if themes.length > 0}
-				<div class="group-title">Show by theme</div>
-				<div class="chip-group themes" aria-label="Show by theme">
-					<button
-						type="button"
-						class="btn chip {themeFilter.length === 0 ? 'btn-primary' : 'btn-outline-primary'}"
-						aria-pressed={themeFilter.length === 0}
-						onclick={() => (themeFilter = [])}>All</button
-					>
-					{#each themes as theme (theme)}
+				<!-- Folded away until wanted, saying which themes are shown -->
+				<details class="theme-filter">
+					<summary>
+						<span class="group-title">Show by theme</span>
+						<span class="small muted filter-now"
+							>{themeFilter.length === 0 ? 'All' : themeFilter.join(', ')}</span
+						>
+					</summary>
+					<div class="chip-group themes" aria-label="Show by theme">
 						<button
 							type="button"
-							class="btn chip {themeFilter.includes(theme) ? 'btn-primary' : 'btn-outline-primary'}"
-							aria-pressed={themeFilter.includes(theme)}
-							onclick={() => toggleTheme(theme)}
-							>{theme}<span class="theme-count">{themeCount(theme)}</span></button
+							class="btn chip {themeFilter.length === 0 ? 'btn-primary' : 'btn-outline-primary'}"
+							aria-pressed={themeFilter.length === 0}
+							onclick={() => (themeFilter = [])}>All</button
 						>
-					{/each}
-				</div>
+						{#each themes as theme (theme)}
+							<button
+								type="button"
+								class="btn chip {themeFilter.includes(theme)
+									? 'btn-primary'
+									: 'btn-outline-primary'}"
+								aria-pressed={themeFilter.includes(theme)}
+								onclick={() => toggleTheme(theme)}
+								>{theme}<span class="theme-count">{themeCount(theme)}</span></button
+							>
+						{/each}
+					</div>
+				</details>
 				{#if themeFilter.length > 0}
 					<div class="end-row">
 						<button type="button" class="btn btn-link btn-sm" onclick={selectShown}
@@ -1230,6 +1240,36 @@
 
 	.ready .btn {
 		margin-top: 0.5rem;
+	}
+
+	.theme-filter summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.5rem;
+		min-height: 40px;
+		cursor: pointer;
+	}
+
+	.theme-filter summary .group-title {
+		margin-top: 0;
+	}
+
+	.theme-filter summary::before {
+		content: '▸';
+		color: var(--muted);
+	}
+
+	.theme-filter[open] summary::before {
+		content: '▾';
+	}
+
+	.theme-filter summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.theme-filter summary {
+		list-style: none;
 	}
 
 	.youth-by {

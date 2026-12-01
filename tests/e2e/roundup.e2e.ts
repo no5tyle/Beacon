@@ -36,10 +36,15 @@ test('works through a theme youth by youth, saving each as they move on', async 
 		/Camping Stage 2\s*Liam/,
 		/Camping Stage 4\s*Ava/
 	]);
+	// Themes are folded away until wanted
+	await expect(page.getByRole('button', { name: /^Knots & Lashings/ })).toBeHidden();
+	await expect(page.locator('.theme-filter summary')).toContainText('All');
 	// A theme shows only its statements anyone still needs (Liam has all of Bushcraft 2), to pick from
+	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
 	await expect(page.locator('.stage-card .pick-row')).toHaveCount(5);
 	await expect(page.locator('.stage-card .pick-row').first()).toContainText('reef knot');
+	await expect(page.locator('.theme-filter summary')).toContainText('Knots & Lashings');
 	await expect(page.locator('.action-bar')).toContainText('0 statements');
 	await page.locator('.stage-card .pick-row input').first().check();
 	await expect(page.locator('.action-bar')).toContainText('1 statement');
@@ -160,6 +165,7 @@ test('by statement, Save now saves the ticks so far', async ({ page }) => {
 	await logIn(page);
 	await navigate(page, 'record/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
+	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
 	await page.getByRole('button', { name: 'Select all shown' }).click();
 	await page.getByRole('button', { name: 'Work through' }).click();
@@ -185,6 +191,7 @@ test('leaving with ticks not yet saved asks first', async ({ page }) => {
 	await logIn(page);
 	await navigate(page, 'record/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
+	await page.getByText('Show by theme').click();
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
 	await page.getByRole('button', { name: 'Select all shown' }).click();
 	await page.getByRole('button', { name: 'Work through' }).click();
