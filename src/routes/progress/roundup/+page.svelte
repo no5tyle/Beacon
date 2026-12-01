@@ -63,7 +63,15 @@
 	// Ticked and not yet saved, and saved this roundup: by youth, then stage
 	let ticks = $state<Record<string, Record<string, string[]>>>({});
 	let saved = $state<Record<string, Record<string, string[]>>>({});
-	let mode = $state<Mode>(readSetting(MODE_KEY) === 'statement' ? 'statement' : 'youth');
+	// By youth or by statement: as last chosen, unless the address asks (from an activity, by statement)
+	const askedMode = page.url.searchParams.get('mode');
+	let mode = $state<Mode>(
+		askedMode === 'statement' || askedMode === 'youth'
+			? askedMode
+			: readSetting(MODE_KEY) === 'statement'
+				? 'statement'
+				: 'youth'
+	);
 	let youthIndex = $state(0);
 	let statementIndex = $state(0);
 	let verifier = $state(recording.defaultVerifier());
@@ -79,7 +87,6 @@
 	$effect(() => writeSetting(YOUTH_BY_KEY, youthBy));
 
 	const unitId = $derived(app.unitId);
-	$effect(() => writeSetting(MODE_KEY, mode));
 
 	// The unit's youth, with those named in the address (e.g. from a youth's page) already chosen
 	$effect(() => {
@@ -192,6 +199,9 @@
 				wanted.map((w) => loadStage(w.stage, w.youthIds).catch(() => null))
 			);
 			stages = sortStages(loaded.filter((s): s is RoundupStage => s !== null));
+			// From an activity, its theme filtered to, if any of the statements anyone needs are in it
+			const askedTheme = page.url.searchParams.get('theme') ?? '';
+			if (askedTheme && themes.includes(askedTheme)) themeFilter = [askedTheme];
 			// Anything picked before that's no longer offered goes
 			picked = Object.fromEntries(
 				Object.entries(picked).filter(([link]) => stages.some((s) => s.stage.templateLink === link))
@@ -504,6 +514,7 @@
 		if (to === mode) return;
 		await save();
 		mode = to;
+		writeSetting(MODE_KEY, to);
 	}
 
 	async function finish() {

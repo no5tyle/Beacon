@@ -4,6 +4,7 @@
 	over: saved to the unit's programme in Terrain already concluded, with their review.
 -->
 <script lang="ts">
+	import { themeFromTitle } from '#lib/model/oas/roundup.js';
 	import { goto } from '$app/navigation';
 	import BackLink from '#lib/components/BackLink.svelte';
 	import ChooseUnit from '#lib/components/ChooseUnit.svelte';
@@ -130,6 +131,19 @@
 	}
 
 	const index = $derived(steps.indexOf(step));
+
+	// Roundup with those who came chosen, straight on to the statements, by statement, filtered to the
+	// activity's theme where its title names one
+	const signOffHref = $derived.by(() => {
+		const theme = themeFromTitle(saved);
+		const query = [
+			`ids=${came.map((y) => encodeURIComponent(y.id)).join(',')}`,
+			'start=statements',
+			'mode=statement',
+			...(theme ? [`theme=${encodeURIComponent(theme)}`] : [])
+		];
+		return pagePath(`progress/roundup/?${query.join('&')}`);
+	});
 	const next = () => (step = steps[Math.min(index + 1, steps.length - 1)]);
 	const back = () => (step = steps[Math.max(index - 1, 0)]);
 
@@ -191,7 +205,23 @@
 		<div class="alert alert-success" role="status">
 			Saved {saved} to the unit's programme in Terrain, concluded, so those who came get credit for it.
 		</div>
-		<button type="button" class="btn btn-primary" onclick={logAnother}>Log another activity</button>
+		<!-- On to signing off what those who came showed tonight, without choosing them again -->
+		{#if came.length > 0}
+			<section class="card sign-off-next">
+				<h3>Sign off OAS from this activity</h3>
+				<p class="small muted">
+					Tick the "I" statements each of them showed, statement by statement{themeFromTitle(saved)
+						? `, starting with ${themeFromTitle(saved)}`
+						: ''}.
+				</p>
+				<a class="btn btn-primary" href={signOffHref}
+					>Sign off for {came.length === 1 ? came[0].firstName : `these ${came.length}`}</a
+				>
+			</section>
+		{/if}
+		<button type="button" class="btn btn-outline-primary" onclick={logAnother}
+			>Log another activity</button
+		>
 	{:else if step === 'details'}
 		<div class="field">
 			<label class="form-label" for="title">Title</label>
@@ -525,6 +555,15 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 0.75rem;
 		align-items: end;
+	}
+
+	.sign-off-next {
+		margin: 0 0 1rem;
+	}
+
+	.sign-off-next h3 {
+		margin: 0 0 0.25rem;
+		font-size: 1.05rem;
 	}
 
 	.attendee {

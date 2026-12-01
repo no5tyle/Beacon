@@ -482,3 +482,70 @@ test('writes the review of an approved SIA plan and submits it for review, as Te
 	const submitted = terrain.writes.find((w) => w.request.endsWith('/submit-on-behalf'));
 	expect(submitted?.body).toEqual({ type: 'review', unit_id: 'unit-1', submitted_by: 'leader-1' });
 });
+
+test('after logging an activity, sign off OAS for those who came, starting with its theme', async ({
+	page
+}) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/activity/');
+	await page.getByLabel('Date').fill('2026-10-20');
+	await page.getByLabel('From').fill('18:30');
+	await page.getByLabel('To').fill('20:00');
+	await page.getByLabel('Title').fill('Knots and lashings night');
+	await page.getByLabel('Where').fill('The hall');
+	await page.getByRole('button', { name: 'Outdoors' }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.locator('.attendee', { hasText: 'Mia Brown' }).getByRole('checkbox').check();
+	await page.locator('.attendee', { hasText: 'Liam Smith' }).getByRole('checkbox').check();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Okay' }).click();
+	await page.getByLabel('Patrol system').check();
+	await page.getByLabel('Social').check();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Save to Terrain' }).click();
+
+	// Offered straight on, for just those two, starting with knots
+	const next = page.locator('.sign-off-next');
+	await expect(next).toContainText('starting with Knots & Lashings');
+	await next.getByRole('link', { name: 'Sign off for these 2' }).click();
+	await expect(page.locator('h2')).toHaveText('Roundup');
+	await expect(page.locator('.subtitle')).toHaveText('For Liam and Mia');
+	await expect(page.locator('.theme-filter summary')).toContainText('Knots & Lashings');
+	await expect(page.locator('.stage-card .pick-row').first()).toContainText('reef knot');
+	await page.getByRole('button', { name: 'Select all shown' }).click();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	// By statement, as for a group night
+	await expect(page.getByRole('tab', { name: 'By statement' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+});
+
+test('an activity whose title names no skill offers sign-off with every statement', async ({
+	page
+}) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/activity/');
+	await page.getByLabel('Date').fill('2026-10-20');
+	await page.getByLabel('From').fill('18:30');
+	await page.getByLabel('To').fill('20:00');
+	await page.getByLabel('Title').fill('Wombat patrol night');
+	await page.getByLabel('Where').fill('The hall');
+	await page.getByRole('button', { name: 'Community' }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.locator('.attendee', { hasText: 'Mia Brown' }).getByRole('checkbox').check();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Okay' }).click();
+	await page.getByLabel('Patrol system').check();
+	await page.getByLabel('Social').check();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Save to Terrain' }).click();
+	const next = page.locator('.sign-off-next');
+	await expect(next).not.toContainText('starting with');
+	await next.getByRole('link', { name: 'Sign off for Mia' }).click();
+	await expect(page.locator('.theme-filter summary')).toContainText('All');
+});

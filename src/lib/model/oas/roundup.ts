@@ -2,7 +2,7 @@
 // they're working on, then works through them, youth by youth or statement by statement, ticking what
 // each has shown.
 
-import { classify } from '../insights/skillThemes.js';
+import { classify, OTHER_THEME, OUTING_THEME } from '../insights/skillThemes.js';
 import { isCoreStream, MAX_STAGE, STREAMS } from '../insights/insightsCalculator.js';
 import { isEditable } from './recording.js';
 
@@ -57,3 +57,12 @@ export function workingStages(records: readonly StageRecord[]): StageRef[] {
 /** A statement's skill theme, as Insights groups them, e.g. "Knots & Lashings" */
 export const themeOf = (statement: { group: string; label: string }) =>
 	classify(statement.group, statement.label);
+
+/**
+ * The skill theme an activity's title points to, e.g. "Knots & Lashings" for "Knots and lashings night",
+ * found as Insights finds a statement's; nothing when the title names no skill (e.g. "Wombat patrol night")
+ */
+export function themeFromTitle(title: string): string {
+	const theme = classify('', title);
+	return theme === OTHER_THEME || theme === OUTING_THEME ? '' : theme;
+}

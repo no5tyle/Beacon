@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { themeOf, workingStages } from '#lib/model/oas/roundup.js';
+import { themeFromTitle, themeOf, workingStages } from '#lib/model/oas/roundup.js';
 
 describe('workingStages', () => {
 	it('takes stages started and still open, and the next core stage above the highest completed', () => {
@@ -34,5 +34,13 @@ describe('themeOf', () => {
 		expect(themeOf({ group: 'Do', label: 'I can tie a reef knot and a clove hitch.' })).toBe(
 			'Knots & Lashings'
 		);
+	});
+});
+
+describe('themeFromTitle', () => {
+	it("finds the skill an activity's title names, or nothing", () => {
+		expect(themeFromTitle('Knots and lashings night')).toBe('Knots & Lashings');
+		expect(themeFromTitle('Map and compass')).toBe('Navigation & Maps');
+		expect(themeFromTitle('Wombat patrol night')).toBe('');
 	});
 });
