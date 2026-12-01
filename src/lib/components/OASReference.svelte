@@ -448,13 +448,16 @@
 	>
 {/snippet}
 
-{#snippet shareAndPrint()}
+{#snippet shareAndPrintButtons()}
 	<button type="button" class="btn btn-outline-secondary btn-sm" onclick={shareView}
 		><Icon name="share-boxed" /> Share this view</button
 	>
 	<button type="button" class="btn btn-outline-secondary btn-sm" onclick={print}
 		><Icon name="print" /> Print</button
 	>
+{/snippet}
+{#snippet shareAndPrint()}
+	{@render shareAndPrintButtons()}
 	{@render printOptions()}
 {/snippet}
 
@@ -842,8 +845,9 @@
 				>{/if}</button
 		>
 		{@render starredButton()}
-		{@render shareAndPrint()}
+		{@render shareAndPrintButtons()}
 	</div>
+	<!-- The filters open straight under their button's row, ahead of the print options -->
 	<div class="no-print">
 		{#if pageFiltersOpen}
 			<div id="reference-filters" class="page-filters">
@@ -853,6 +857,9 @@
 				>
 			</div>
 		{/if}
+	</div>
+	<div class="button-row print-options no-print">
+		{@render printOptions()}
 	</div>
 
 	{@render resultsList()}
