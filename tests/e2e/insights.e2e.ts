@@ -9,12 +9,7 @@ test('analyses the unit as soon as it opens', async ({ page }) => {
 	await expect(page.locator('.insights-summary')).toContainText('1 moving up within 6 months');
 
 	// Opens on what to run next: skill themes and milestone balance, with the tabs in plain words
-	await expect(page.getByRole('tab')).toHaveText([
-		'Run next',
-		'Gaps',
-		/Priority\s*1/,
-		'In & out'
-	]);
+	await expect(page.getByRole('tab')).toHaveText(['Run next', 'Gaps', /Priority\s*1/, 'In & out']);
 	await expect(page.getByRole('tab', { name: 'Run next' })).toHaveAttribute(
 		'aria-selected',
 		'true'
