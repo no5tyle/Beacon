@@ -18,7 +18,7 @@ describe('navigation', () => {
 			'Insights',
 			'Record',
 			'Youth',
-			'Reference'
+			'Approvals'
 		]);
 	});
 
@@ -42,9 +42,9 @@ describe('navigation', () => {
 		expect(isActive(record, '/record/sia-plan/')).toBe(true);
 	});
 
-	it('puts Approvals (leaders) under More, with logging left to the version', () => {
-		expect(morePages(leader).map((p) => p.title)).toEqual(['Approvals']);
-		expect(morePages({ ...leader, logging: true }).map((p) => p.title)).toEqual(['Approvals']);
+	it('puts Reference (leaders) under More, with logging left to the version', () => {
+		expect(morePages(leader).map((p) => p.title)).toEqual(['Reference']);
+		expect(morePages({ ...leader, logging: true }).map((p) => p.title)).toEqual(['Reference']);
 		expect(morePages(youth).map((p) => p.title)).toEqual([]);
 		expect(morePages({ ...youth, onUnitCouncil: true }).map((p) => p.title)).toEqual(['Reference']);
 	});
@@ -54,11 +54,10 @@ describe('navigation', () => {
 		expect(profilePages().map((p) => p.href)).toEqual(['info/', 'logout/']);
 	});
 
-	it('shows how many approvals wait for the leader on Approvals, and in total on More', () => {
-		const pages = morePages({ ...leader, approvalsWaiting: 3 });
-		expect(pages.find((p) => p.title === 'Approvals')?.badge).toBe(3);
-		expect(moreBadge(pages)).toBe(3);
-		expect(moreBadge(morePages(leader))).toBe(0);
+	it('shows how many approvals wait for the leader on Approvals, in the bar rather than on More', () => {
+		const main = mainPages({ ...leader, approvalsWaiting: 3 });
+		expect(main.find((p) => p.title === 'Approvals')?.badge).toBe(3);
+		expect(moreBadge(morePages({ ...leader, approvalsWaiting: 3 }))).toBe(0);
 	});
 
 	it('has no Log an issue link any more', () => {
@@ -89,22 +88,18 @@ describe('navigation', () => {
 			more: more.map((p) => p.title)
 		});
 
-		it('put Progress under More for leaders, to keep the tab bar roomy', () => {
-			expect(titles(phoneTabs(leader, '/insights/'))).toEqual({
-				main: ['Insights', 'Record', 'Reference'],
-				more: ['Youth', 'Approvals', 'Info', 'Logout']
-			});
-		});
-
-		it('swap the open page from More into the bar, and Reference into More', () => {
-			expect(titles(phoneTabs(leader, '/progress/m1/'))).toEqual({
-				main: ['Insights', 'Record', 'Youth'],
-				more: ['Reference', 'Approvals', 'Info', 'Logout']
-			});
-			expect(titles(phoneTabs(leader, '/approvals/'))).toEqual({
-				main: ['Insights', 'Record', 'Approvals'],
-				more: ['Reference', 'Youth', 'Info', 'Logout']
-			});
+		it('give leaders Insights, Record, Youth and Approvals, the same whichever page is open', () => {
+			for (const path of [
+				'/insights/',
+				'/progress/m1/',
+				'/approvals/',
+				'/oas-reference/',
+				'/info/'
+			])
+				expect(titles(phoneTabs(leader, path))).toEqual({
+					main: ['Insights', 'Record', 'Youth', 'Approvals'],
+					more: ['Reference', 'Info', 'Logout']
+				});
 		});
 
 		it('give youth Record, Progress and Reference in the bar, or Approvals on the Unit Council', () => {
@@ -112,7 +107,7 @@ describe('navigation', () => {
 				main: ['Record', 'Progress', 'Reference'],
 				more: ['Info', 'Logout']
 			});
-			expect(titles(phoneTabs({ ...youth, onUnitCouncil: true }, '/oas-reference/'))).toEqual({
+			expect(titles(phoneTabs({ ...youth, onUnitCouncil: true }, '/info/'))).toEqual({
 				main: ['Record', 'Progress', 'Approvals'],
 				more: ['Reference', 'Info', 'Logout']
 			});
@@ -122,7 +117,8 @@ describe('navigation', () => {
 			expect(titles(phoneTabs(leader, '/logging/')).main).toEqual([
 				'Insights',
 				'Record',
-				'Reference'
+				'Youth',
+				'Approvals'
 			]);
 		});
 	});

@@ -796,8 +796,8 @@
 	<!-- The filters are for the screen; a printout is just the statements -->
 	<div class="no-print">
 		<p class="muted intro">
-			Every Outdoor Adventure Skills I statement, with the fuller explanation Terrain gives. Click a
-			statement to expand it.
+			Every Outdoor Adventure Skills I statement, with the fuller explanation Terrain gives. Tap a
+			statement to open it.
 			<!-- Only in a browser: inside the installed Beacon app this would open in the same window, which can't be installed -->
 			{#if !install.isInstalledApp}
 				<a href={pagePath('reference/')} data-sveltekit-reload>Open as the Beacon Reference app</a> to

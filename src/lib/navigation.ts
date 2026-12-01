@@ -91,14 +91,14 @@ export function mainPages({
 		},
 		// The unit's youth, by patrol, each opening their progress; youth see their own as Progress
 		{ href: 'progress/', icon: 'people', title: 'Youth', shortTitle: 'Youth' },
-		referencePage
+		approvalsPage(approvalsWaiting)
 	];
 }
 
 /** Less used pages: the bottom of the sidebar on desktop, and under More on phones (see phoneTabs) */
-export function morePages({ isYouth, onUnitCouncil, approvalsWaiting = 0 }: NavOptions): NavPage[] {
+export function morePages({ isYouth, onUnitCouncil }: NavOptions): NavPage[] {
 	if (isYouth) return onUnitCouncil ? [referencePage] : [];
-	return [approvalsPage(approvalsWaiting)];
+	return [referencePage];
 }
 
 /**
@@ -112,28 +112,13 @@ export function profilePages(): NavPage[] {
 	];
 }
 
-/** Pages that may stand in for Reference on the phone's tab bar while they're open */
-const SWAPPABLE = ['progress/', 'approvals/', 'info/'];
-
 /**
-	The phone's tab bar and its More menu. Fewer tabs than the sidebar so they aren't cramped: for leaders
-	Youth goes under More. While a page from More is open it takes Reference's place in the bar, and
-	Reference goes under More, so the current page always has a tab of its own.
+	The phone's tab bar and its More menu: the main pages in the bar, which stay put whichever page is
+	open, and the rest under More, which shows as current while one of them is open
 */
 export function phoneTabs(options: NavOptions, path: string): { main: NavPage[]; more: NavPage[] } {
-	let main = mainPages(options);
-	let more = [...morePages(options), ...profilePages()];
-	if (!options.isYouth) {
-		more = [...main.filter((p) => p.href === 'progress/'), ...more];
-		main = main.filter((p) => p.href !== 'progress/');
-	}
-	const open = more.find((p) => SWAPPABLE.includes(p.href) && isActive(p, path));
-	const reference = main.find((p) => p.href === 'oas-reference/');
-	if (open && reference) {
-		main = main.map((p) => (p === reference ? open : p));
-		more = [reference, ...more.filter((p) => p !== open)];
-	}
-	return { main, more };
+	void path;
+	return { main: mainPages(options), more: [...morePages(options), ...profilePages()] };
 }
 
 /** Logging has no menu item: tapping the version opens it, as it's only needed to help solve a problem */

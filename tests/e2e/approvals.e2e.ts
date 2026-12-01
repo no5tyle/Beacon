@@ -123,7 +123,7 @@ test('youth members don’t see Approvals', async ({ page, isMobile }) => {
 	await expect(page.getByRole('link', { name: 'Approvals' })).toHaveCount(0);
 });
 
-test('a badge on More and Approvals counts all three tabs, ready to submit found before the page opens', async ({
+test('a badge on Approvals counts all three tabs, ready to submit found before the page opens', async ({
 	page,
 	isMobile
 }) => {
@@ -131,16 +131,14 @@ test('a badge on More and Approvals counts all three tabs, ready to submit found
 	await logIn(page);
 	// Four to approve and Noah's bushcraft to award, and ready to submit: Liam's Bushcraft 2 and Mia's
 	// Milestone 3, found in the background without opening Approvals
+	// In the bar on phones, its own tab rather than More
 	const badge = isMobile
-		? page.locator('.tab-bar .tab-badge')
+		? page.locator('.tab-bar .tab', { hasText: 'Approvals' }).locator('.tab-badge')
 		: page.locator('.side-link', { hasText: 'Approvals' }).locator('.nav-badge');
 	await expect(badge).toHaveText(isMobile ? '7' : /^7/);
 	if (isMobile) {
-		await page.getByRole('button', { name: 'More, 7 waiting' }).click();
-		await expect(
-			page.locator('.more-item', { hasText: 'Approvals' }).locator('.nav-badge')
-		).toHaveText(/^7/);
-		await page.locator('.more-item', { hasText: 'Approvals' }).click();
+		await expect(page.getByRole('button', { name: /^More/ })).toHaveAccessibleName('More');
+		await page.locator('.tab-bar a', { hasText: 'Approvals' }).click();
 	} else await navigate(page, 'approvals/');
 
 	// The Submit tab is ready straight away

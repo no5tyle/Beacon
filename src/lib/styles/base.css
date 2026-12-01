@@ -209,6 +209,17 @@ small {
 	text-decoration: none;
 }
 
+/* A button with its icon and what it does, e.g. Filters: words rather than an icon to work out */
+.labelled-btn {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: 44px;
+	padding: 0 0.9rem;
+	border-radius: 999px;
+}
+
 /* A round button holding only an icon, e.g. Refresh, in glass above the page */
 .icon-btn {
 	width: 44px;

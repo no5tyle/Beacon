@@ -750,14 +750,12 @@
 		<span class="header-buttons">
 			<button
 				type="button"
-				class="btn icon-btn {showFilters ? 'btn-primary' : 'btn-outline-secondary'}"
+				class="btn labelled-btn {showFilters ? 'btn-primary' : 'btn-outline-secondary'}"
 				onclick={() => (showFilters = !showFilters)}
 				disabled={!unitsId}
 				aria-expanded={showFilters}
-				title="Filters"
-				aria-label="Filters"
 			>
-				<Icon name="list" />
+				<Icon name="list" /> Filters
 			</button>
 			<button
 				type="button"

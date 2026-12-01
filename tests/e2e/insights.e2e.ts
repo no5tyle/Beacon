@@ -1,14 +1,33 @@
 import { expect, test } from '@playwright/test';
 import { fakeTerrain, logIn, navigate } from './terrain.js';
 
-test('analyses the unit as soon as it opens', async ({ page, isMobile }) => {
+test('analyses the unit as soon as it opens', async ({ page }) => {
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
-	await expect(page.locator('.stat-tile').nth(1)).toContainText('Moving up within 6 months 1');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
+	await expect(page.locator('.insights-summary')).toContainText('1 moving up within 6 months');
 
-	// OAS gaps: how many have completed each stage, and who is next for each stage
+	// Opens on what to run next: skill themes and milestone balance, with the tabs in plain words
+	await expect(page.getByRole('tab')).toHaveText([
+		'Run next',
+		'Gaps',
+		/Priority\s*1/,
+		'In & out'
+	]);
+	await expect(page.getByRole('tab', { name: 'Run next' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(
+		page.getByRole('heading', { name: 'Skill themes across outstanding requirements' })
+	).toBeVisible();
+	await expect(page.locator('.bar-row')).not.toHaveCount(0);
+
+	// Gaps: how many have completed each stage, and who is next for each stage, with how to read it
+	// folded away
+	await page.getByRole('tab', { name: 'Gaps' }).click();
+	await expect(page.locator('.how-to-read p').first()).toBeHidden();
 	const camping = page.locator('.heatmap tr', { hasText: 'Camping' }).first();
 	await expect(camping.locator('td').nth(1)).toHaveText('3/4');
 	await camping.getByRole('button').click();
@@ -17,13 +36,9 @@ test('analyses the unit as soon as it opens', async ({ page, isMobile }) => {
 		page.getByRole('heading', { name: 'Most common missing requirements' })
 	).toBeVisible();
 
-	// Priority youth: Ava moves up soon. Phones have room only for "Priority"
+	// Priority youth: Ava moves up soon
 	const priority = page.getByRole('tab', { name: /Priority/ });
-	await expect(priority).toHaveText(
-		isMobile ? /^\s*Priority\s+1\s*$/ : /^\s*Priority\syouth\s+1\s*$/,
-		// As it shows on screen, so a lost space or the hidden word on phones is caught
-		{ useInnerText: true }
-	);
+	await expect(priority).toHaveText(/^\s*Priority\s+1\s*$/, { useInnerText: true });
 	await priority.click();
 	await expect(page.locator('.candidate-card')).toHaveCount(1);
 	await expect(page.locator('.candidate-card h4')).toHaveText('Ava Nguyen');
@@ -32,25 +47,18 @@ test('analyses the unit as soon as it opens', async ({ page, isMobile }) => {
 	// No board of high priority tasks above the youth
 	await expect(page.getByRole('heading', { name: /high priority tasks/ })).toHaveCount(0);
 	await expect(page.locator('.task-card')).toHaveCount(0);
-
-	// Programming: skill themes and milestone balance
-	await page.getByRole('tab', { name: 'Programming' }).click();
-	await expect(
-		page.getByRole('heading', { name: 'Skill themes across outstanding requirements' })
-	).toBeVisible();
-	await expect(page.locator('.bar-row')).not.toHaveCount(0);
 });
 
 test('coming back to Insights shows the last analysis straight away', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
 	const asked = terrain.requests.length;
 
 	await navigate(page, 'progress/');
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
 	expect(
 		// Each youth's records; the unit's records of a stage are read once in the background, for what's
 		// ready to submit
@@ -65,7 +73,7 @@ test('focus youth join the priority list and are remembered', async ({ page }) =
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
 	await page.getByRole('button', { name: 'Filters' }).click();
 	await page.locator('.filter-row', { hasText: 'Mia Brown' }).locator('input').check();
 	await expect(page.getByRole('button', { name: 'Filters, 1 set' })).toBeVisible();
@@ -81,7 +89,7 @@ test('refresh loads every youth from Terrain again', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
 	const before = terrain.requests.filter((r) => r.includes('type=milestone')).length;
 	await page.getByRole('button', { name: 'Refresh' }).click();
 	await expect
@@ -99,7 +107,7 @@ test('Flow shows who moves up into and out of the unit each term, and the patrol
 	await fakeTerrain(page, { units });
 	await logIn(page);
 	await page.selectOption('#page-unit', 'unit-1');
-	await page.getByRole('tab', { name: 'Flow' }).click();
+	await page.getByRole('tab', { name: 'In & out' }).click();
 	const terms = page.locator('.chart > li');
 	await expect(terms).toHaveCount(4);
 	// Ava moves up to Venturers and Oscar and Ella come up from Cubs over the year; Jack isn't due yet
@@ -127,7 +135,7 @@ test('Flow without a leader role in the section below shows only youth moving up
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await page.getByRole('tab', { name: 'Flow' }).click();
+	await page.getByRole('tab', { name: 'In & out' }).click();
 	await expect(page.locator('.alert-info')).toContainText(
 		'Youth coming up from the Cubs show once you have a leader role in a Cub unit'
 	);
@@ -139,7 +147,7 @@ test('Flow for Joeys shows only those moving up to Cubs', async ({ page }) => {
 	await fakeTerrain(page, { units: [{ id: 'joey-1', name: 'Mt Example Joeys', section: 'joey' }] });
 	await logIn(page);
 	await navigate(page, 'insights/');
-	await page.getByRole('tab', { name: 'Flow' }).click();
+	await page.getByRole('tab', { name: 'In & out' }).click();
 	await expect(page.locator('.alert-info')).toContainText('New Joeys join from outside Scouts');
 	await expect(page.locator('.leaving')).toContainText(/Moving up to Cubs\s*1/);
 	await expect(page.locator('.chart')).toContainText('Ruby Tan');

@@ -118,9 +118,9 @@ test.describe('phone', () => {
 
 	test('tab bar moves between pages and shows the current one', async ({ page }) => {
 		await logIn(page);
-		// The labels: More also carries the approvals badge
+		// The labels: Approvals carries its own badge
 		const tabs = page.locator('.tab-bar .tab .tab-label');
-		await expect(tabs).toHaveText(['Insights', 'Record', 'Reference', 'More']);
+		await expect(tabs).toHaveText(['Insights', 'Record', 'Youth', 'Approvals', 'More']);
 		await expect(page.locator('.tab-bar .tab.active')).toHaveText('Insights');
 
 		await page.locator('.tab-bar a', { hasText: 'Record' }).click();
@@ -128,30 +128,25 @@ test.describe('phone', () => {
 		await expect(page.locator('.tab-bar .tab.active')).toHaveText('Record');
 	});
 
-	test("a page opened from More takes Reference's place in the bar", async ({ page }) => {
+	test('the bar stays the same whichever page is open, More showing as current for its pages', async ({
+		page
+	}) => {
 		await logIn(page);
 		// The menu closes on moving to another page, so wait for the redirect to Insights first
 		await expect(page).toHaveURL(/\/insights\/$/);
 		const tabs = page.locator('.tab-bar .tab .tab-label');
-		await page.locator('.tab-bar button', { hasText: 'More' }).click();
-		await page.locator('.more-item', { hasText: 'Youth' }).click();
+		await page.locator('.tab-bar a', { hasText: 'Youth' }).click();
 		await expect(page).toHaveURL(/\/progress\/$/);
-		await expect(tabs).toHaveText(['Insights', 'Record', 'Youth', 'More']);
+		await expect(tabs).toHaveText(['Insights', 'Record', 'Youth', 'Approvals', 'More']);
 		await expect(page.locator('.tab-bar .tab.active')).toHaveText('Youth');
-		await page.locator('.tab-bar button', { hasText: 'More' }).click();
-		await expect(page.locator('.more-item')).toHaveText([
-			/^\s*Reference\s*$/,
-			/^\s*Approvals 7 waiting for you\s*$/,
-			/^\s*Info\s*$/,
-			/^\s*Logout\s*$/
-		]);
-		await page.locator('.more-item', { hasText: 'Approvals' }).click();
-		await expect(tabs).toHaveText(['Insights', 'Record', 'Approvals', 'More']);
 		await expect(page.locator('.tab-bar a', { hasText: 'Approvals' })).toHaveAccessibleName(
 			'Approvals, 7 waiting'
 		);
-		await page.locator('.tab-bar a', { hasText: 'Insights' }).click();
-		await expect(tabs).toHaveText(['Insights', 'Record', 'Reference', 'More']);
+		await page.locator('.tab-bar button', { hasText: 'More' }).click();
+		await page.locator('.more-item', { hasText: 'Reference' }).click();
+		await expect(page).toHaveURL(/\/oas-reference\/$/);
+		await expect(tabs).toHaveText(['Insights', 'Record', 'Youth', 'Approvals', 'More']);
+		await expect(page.locator('.tab-bar .tab.current')).toHaveText(/More/);
 	});
 
 	test('More opens the less used pages, and Logout signs out', async ({ page }) => {
@@ -159,8 +154,7 @@ test.describe('phone', () => {
 		await expect(page).toHaveURL(/\/insights\/$/);
 		await page.locator('.tab-bar button', { hasText: 'More' }).click();
 		await expect(page.locator('.more-item')).toHaveText([
-			/^\s*Youth\s*$/,
-			/^\s*Approvals 7 waiting for you\s*$/,
+			/^\s*Reference\s*$/,
 			/^\s*Info\s*$/,
 			/^\s*Logout\s*$/
 		]);
@@ -188,7 +182,7 @@ test.describe('desktop', () => {
 		await logIn(page);
 		await navigate(page, 'insights/');
 		await expect(page.locator('.side-link')).toHaveText(
-			['Insights', 'Record', 'Youth', 'Reference', 'Approvals 7 waiting for you'].map(
+			['Insights', 'Record', 'Youth', 'Approvals 7 waiting for you', 'Reference'].map(
 				(name) => new RegExp(`^\\s*${name}\\s*$`)
 			)
 		);

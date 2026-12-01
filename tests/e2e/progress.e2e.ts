@@ -37,7 +37,7 @@ test("each youth's award progress and logbook show once the unit's progress has 
 	await logIn(page);
 	// Insights loads the unit's progress; the list then has it without asking Terrain again
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
 	await navigate(page, 'progress/');
 	const ava = page.locator('.youth', { hasText: 'Ava Nguyen' });
 	await expect(ava.locator('.award')).toContainText('Australian Scout Award 48%');

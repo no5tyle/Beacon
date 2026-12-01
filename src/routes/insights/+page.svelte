@@ -47,7 +47,8 @@
 	let analysing = $state(false);
 	let errorMessage = $state('');
 	let showFilters = $state(false);
-	let tab = $state<Tab>('gaps');
+	// Opens on what to run next, the question a leader most often comes with
+	let tab = $state<Tab>('programme');
 	let expandedStreams = $state<string[]>([]);
 	let expandedThemes = $state<string[]>([]);
 	let expandedGaps = $state<string[]>([]);
@@ -264,13 +265,12 @@
 		<div class="toolbar">
 			<button
 				type="button"
-				class="btn icon-btn {showFilters ? 'btn-primary' : 'btn-outline-primary'}"
+				class="btn labelled-btn {showFilters ? 'btn-primary' : 'btn-outline-primary'}"
 				onclick={() => (showFilters = !showFilters)}
-				title="Filters"
 				aria-label="Filters{activeFilterCount > 0 ? `, ${activeFilterCount} set` : ''}"
 				aria-expanded={showFilters}
 			>
-				<Icon name="list" />
+				<Icon name="list" /> Filters
 				{#if activeFilterCount > 0}
 					<span class="filter-count" aria-hidden="true">{activeFilterCount}</span>
 				{/if}
@@ -457,56 +457,49 @@
 	{/if}
 
 	{#if report && report.youthCount > 0}
-		<div class="tiles">
-			<div class="stat-tile">
-				<div class="stat-label">Youth analysed</div>
-				<div class="stat-value">{report.youthCount}</div>
-			</div>
-			<div class="stat-tile">
-				<div class="stat-label">Moving up within {settings.moveUpWindowMonths} months</div>
-				<div class="stat-value">{movingUpCount}</div>
-				<div class="stat-note">
-					{report.moveUpCandidates.filter((c) => c.isMovingUp && c.urgency === 'High').length} within
-					3 months{report.moveUpCandidates.some((c) => !c.isMovingUp)
-						? `, plus ${report.moveUpCandidates.filter((c) => !c.isMovingUp).length} focus youth`
-						: ''}
-				</div>
-			</div>
-		</div>
+		<!-- The unit in a line, rather than tiles to read before the answers -->
+		<p class="insights-summary muted">
+			{report.youthCount} youth · {movingUpCount} moving up within {settings.moveUpWindowMonths} months{report.moveUpCandidates.some(
+				(c) => !c.isMovingUp
+			)
+				? `, plus ${report.moveUpCandidates.filter((c) => !c.isMovingUp).length} focus youth`
+				: ''}
+		</p>
 
 		<div class="tabs" role="tablist">
+			<button
+				type="button"
+				role="tab"
+				aria-selected={tab === 'programme'}
+				onclick={() => (tab = 'programme')}>Run next</button
+			>
 			<button type="button" role="tab" aria-selected={tab === 'gaps'} onclick={() => (tab = 'gaps')}
-				>OAS gaps</button
+				>Gaps</button
 			>
 			<button
 				type="button"
 				role="tab"
 				aria-selected={tab === 'moving-up'}
 				onclick={() => (tab = 'moving-up')}
-				>Priority<span class="wide-only">&nbsp;youth</span>
-				<span class="badge">{report.moveUpCandidates.length}</span></button
-			>
-			<button
-				type="button"
-				role="tab"
-				aria-selected={tab === 'programme'}
-				aria-label="Programming"
-				onclick={() => (tab = 'programme')}>Program<span class="wide-only">ming</span></button
+				>Priority <span class="badge">{report.moveUpCandidates.length}</span></button
 			>
 			<button type="button" role="tab" aria-selected={tab === 'flow'} onclick={() => (tab = 'flow')}
-				>Flow</button
+				>In & out</button
 			>
 		</div>
 
 		{#if tab === 'gaps'}
 			<h3>Unit completion</h3>
-			<p class="muted">
-				How many youth have completed each stage, out of {report.youthCount} youth. Click a stream to
-				list each youth under the lowest stage they haven't completed, or a stage to see which of its
-				statements to programme first. Pale rows are streams the unit is lacking.{coreOnly
-					? ' Core streams only; turn on "Include non-core OAS streams" in Filters to see the others.'
-					: ''}
-			</p>
+			<details class="how-to-read">
+				<summary>How to read this</summary>
+				<p class="muted small">
+					How many youth have completed each stage, out of {report.youthCount} youth. Tap a stream to
+					list each youth under the lowest stage they haven't completed, or a stage to see which of its
+					statements to programme first. Pale rows are streams the unit is lacking.{coreOnly
+						? ' Core streams only; turn on "Include non-core OAS streams" in Filters to see the others.'
+						: ''}
+				</p>
+			</details>
 			<div class="table-scroll section-gap" use:scrollHint>
 				<table class="table heatmap">
 					<thead>
@@ -561,13 +554,16 @@
 			</div>
 
 			<h3>Most common missing requirements</h3>
-			<p class="muted small">
-				<strong>Working on it</strong>: youth who have started that stage in Terrain.
-				<strong>All eligible</strong>: everyone who would benefit from an activity on that stage.
-				That's youth who have already completed it, counted as done, plus youth who haven't and
-				could get credit for it. Youth can work on several stages at once: Stages 1 to 3 any time,
-				and higher stages once the stage three below is complete.
-			</p>
+			<details class="how-to-read">
+				<summary>How to read this</summary>
+				<p class="muted small">
+					<strong>Working on it</strong>: youth who have started that stage in Terrain.
+					<strong>All eligible</strong>: everyone who would benefit from an activity on that stage.
+					That's youth who have already completed it, counted as done, plus youth who haven't and
+					could get credit for it. Youth can work on several stages at once: Stages 1 to 3 any time,
+					and higher stages once the stage three below is complete.
+				</p>
+			</details>
 			{#if report.requirementGaps.length === 0}
 				<p class="muted">No requirement detail was found for the most needed stages.</p>
 			{:else}
@@ -602,7 +598,7 @@
 											class="gap-row"
 											class:expanded
 											onclick={() => (expandedGaps = toggle(expandedGaps, gapKey(gap)))}
-											title={expanded ? 'Click to collapse' : "Click for details and who's missing"}
+											title={expanded ? 'Tap to collapse' : "Tap for details and who's missing"}
 										>
 											<td class="nowrap" data-label="Stage">{gap.streamDisplay} {gap.stage}</td>
 											<td data-label="Part">{gap.inputGroup}</td>
@@ -955,36 +951,22 @@
 		background: var(--primary);
 	}
 
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-		gap: 0.75rem;
-		margin-bottom: 1rem;
+	.insights-summary {
+		margin: -0.25rem 0 0.75rem;
 	}
 
-	.stat-tile {
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		background: var(--surface);
+	.how-to-read {
+		margin: -0.25rem 0 0.5rem;
 	}
 
-	.stat-label {
-		color: var(--muted);
-		font-size: 0.8rem;
-		letter-spacing: 0.03em;
-		text-transform: uppercase;
+	.how-to-read summary {
+		color: var(--link);
+		font-size: 0.875rem;
+		cursor: pointer;
 	}
 
-	.stat-value {
-		font-size: 1.6rem;
-		font-weight: 600;
-		line-height: 1.2;
-	}
-
-	.stat-note {
-		color: var(--muted);
-		font-size: 0.85rem;
+	.how-to-read p {
+		margin: 0.35rem 0 0;
 	}
 
 	.tabs .badge {

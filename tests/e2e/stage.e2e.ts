@@ -7,6 +7,7 @@ test('a heatmap cell opens the stage, with its statements in the order worth pro
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'insights/');
+	await page.getByRole('tab', { name: 'Gaps' }).click();
 	const camping = page.locator('.heatmap tr', { hasText: 'Camping' }).first();
 	await camping.locator('td').nth(2).getByRole('link').click();
 
@@ -87,12 +88,12 @@ test("Insights' filters carry over to a stage for the rest of the tab", async ({
 	await expect(ava.locator('.who li', { hasText: 'Ava Nguyen' })).toContainText('moving up');
 
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').first()).toContainText('Youth analysed 4');
+	await expect(page.locator('.insights-summary')).toContainText('4 youth');
 	await page.getByRole('button', { name: 'Filters' }).click();
 	await page.getByText('Advanced settings').click();
 	await page.getByLabel('Moving up window (months)').fill('1');
 	await page.getByRole('button', { name: 'Apply' }).click();
-	await expect(page.locator('.stat-tile').nth(1)).toContainText('Moving up within 1 months 0');
+	await expect(page.locator('.insights-summary')).toContainText('0 moving up within 1 months');
 
 	await navigate(page, 'insights/stage/?stream=bushwalking&stage=4');
 	await page.locator('.ranked .statement').first().locator('.statement-text').click();
@@ -102,5 +103,5 @@ test("Insights' filters carry over to a stage for the rest of the tab", async ({
 
 	// And back on Insights the filter is still set
 	await navigate(page, 'insights/');
-	await expect(page.locator('.stat-tile').nth(1)).toContainText('Moving up within 1 months 0');
+	await expect(page.locator('.insights-summary')).toContainText('0 moving up within 1 months');
 });

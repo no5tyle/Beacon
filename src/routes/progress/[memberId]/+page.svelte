@@ -261,13 +261,12 @@
 		<div class="toolbar">
 			<button
 				type="button"
-				class="btn icon-btn {showFilters ? 'btn-primary' : 'btn-outline-primary'}"
+				class="btn labelled-btn {showFilters ? 'btn-primary' : 'btn-outline-primary'}"
 				onclick={() => (showFilters = !showFilters)}
-				title="Options"
 				aria-label="Options{filterCount > 0 ? `, ${filterCount} set` : ''}"
 				aria-expanded={showFilters}
 			>
-				<Icon name="list" />
+				<Icon name="list" /> Options
 				{#if filterCount > 0}<span class="filter-count" aria-hidden="true">{filterCount}</span>{/if}
 			</button>
 		</div>
@@ -728,12 +727,6 @@
 	.toolbar {
 		display: flex;
 		gap: 0.5rem;
-	}
-
-	.icon-btn {
-		position: relative;
-		width: 44px;
-		height: 44px;
 	}
 
 	.filter-count {
