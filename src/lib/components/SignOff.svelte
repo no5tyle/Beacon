@@ -772,11 +772,11 @@
 	}
 
 	const stepNames: Record<Step, string> = {
-		catalogue: 'Statements',
+		catalogue: 'Pick statements',
 		youth: 'Choose youth',
-		statements: 'Statements',
+		statements: 'Pick statements',
 		verifier: 'Verifier',
-		work: 'Work through',
+		work: 'Tick off youth',
 		done: 'Done'
 	};
 	const steps = $derived<Step[]>([
@@ -874,6 +874,12 @@
 	{#if !unitId}
 		<ChooseUnit />
 	{:else if step === 'catalogue'}
+		<!-- What this step is for, and what comes after, so it's clear no youth are being ticked yet -->
+		<div class="step-guide">
+			<strong>Which "I" statements were covered?</strong>
+			Pick every one, from any stream and stage. Next you'll choose the youth, then tick off who showed
+			each one.
+		</div>
 		<div class="chip-group">
 			{#each streams as name (name)}
 				<button
@@ -919,11 +925,6 @@
 				stream={selectedStream}
 				fromStage={firstStageAboveBase(allStages, selectedStream)}
 			/>
-		{:else}
-			<p class="muted small">
-				Pick a stream and a stage, then the statements done. Pick from as many stages as you like,
-				then choose the youth.
-			</p>
 		{/if}
 		{#if loading}
 			<p class="muted">Loading...</p>
@@ -987,6 +988,10 @@
 			{cataloguePicked.length === 1
 				? stageName(cataloguePicked[0].stage)
 				: plural(cataloguePicked.length, 'stage')} · {plural(keptCount, 'statement')}
+		</div>
+		<div class="step-guide">
+			<strong>Who was there?</strong>
+			Choose everyone who might have shown them. You'll tick off what each one actually did next.
 		</div>
 		{#if youth.length === 0}
 			<p class="muted">Loading the unit's youth...</p>
@@ -1374,6 +1379,7 @@
 				<span class="small muted">{index + 1} of {total}</span>
 			</div>
 			<h3 class="statement">{st.label}</h3>
+			<p class="small muted tick-hint">Tick everyone who showed this.</p>
 			{#each s.youthIds.filter((id) => chosen.includes(id)) as memberId (memberId)}
 				{@const where = standing(memberId, s, st.inputId)}
 				<label class="pick-row" class:disabled={where !== 'open'}>
@@ -1681,6 +1687,24 @@
 
 	.theme-filter summary {
 		list-style: none;
+	}
+
+	.step-guide {
+		margin: 0 0 0.75rem;
+		padding: 0.6rem 0.8rem;
+		border-radius: var(--radius, 0.6rem);
+		background: var(--surface-2, var(--surface));
+		color: var(--text-2);
+		font-size: 0.9rem;
+	}
+
+	.tick-hint {
+		margin: -0.25rem 0 0.25rem;
+	}
+
+	.step-guide strong {
+		display: block;
+		color: var(--text);
 	}
 
 	.start-with {

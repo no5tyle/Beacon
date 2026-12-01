@@ -216,3 +216,25 @@ test('signs off Stage 6 and above, with no verifier step where SA is enough', as
 	await expect(page.locator('.summary-youth').first()).toContainText('Camping Stage 7');
 	expect(saves(terrain.writes).length).toBeGreaterThan(0);
 });
+
+test('each step says what it is for: statements covered first, then who, then tick off', async ({
+	page
+}) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'oas/sign-off/');
+	await expect(page.locator('.step-guide')).toContainText('Which "I" statements were covered?');
+	await expect(page.locator('.step-guide')).toContainText('then tick off who showed each one');
+	await expect(page.locator('.step-bar')).toContainText('Pick statements');
+	await page.getByRole('button', { name: 'Camping', exact: true }).click();
+	await page.getByRole('button', { name: 'Stage 2', exact: true }).click();
+	await page.getByLabel('I can tie a reef knot and a clove hitch.').check();
+	// Still said once a stage is open
+	await expect(page.locator('.step-guide')).toBeVisible();
+	await page.getByRole('button', { name: 'Choose youth' }).click();
+	await expect(page.locator('.step-guide')).toContainText('Who was there?');
+	await page.getByRole('button', { name: 'Everyone who needs them' }).click();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await expect(page.locator('.step-bar')).toContainText('Tick off youth');
+	await expect(page.locator('.tick-hint')).toHaveText('Tick everyone who showed this.');
+});
