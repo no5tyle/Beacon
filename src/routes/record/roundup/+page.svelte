@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import BackLink from '#lib/components/BackLink.svelte';
 	import ChooseUnit from '#lib/components/ChooseUnit.svelte';
@@ -406,12 +407,13 @@
 	}
 
 	// Moving on saves what was ticked for the youth or statement being left
+	/*
+		By youth, moving on saves the youth being left: one save for each of their stages. By statement,
+		the ticks are kept until Finish (or Save now, switching to By youth, or going back), then saved
+		together, one save for each youth and stage rather than one for each statement
+	*/
 	async function saveCurrent() {
 		if (mode === 'youth' && currentYouth) await save({ memberId: currentYouth.id });
-		else if (mode === 'statement' && currentStatement) {
-			const s = stages.find((r) => r.stage.templateLink === currentStatement.s.stage.templateLink);
-			if (s) await save({ s, inputId: currentStatement.st.inputId });
-		}
 	}
 
 	async function move(by: number) {
@@ -427,6 +429,17 @@
 		if (mode === 'youth') youthIndex = i;
 		else statementIndex = i;
 	}
+
+	// Leaving with ticks not yet saved (By statement keeps them until the end) asks first; closing the
+	// tab or app has the browser ask
+	beforeNavigate((navigation) => {
+		if (pendingCount === 0) return;
+		if (navigation.willUnload) navigation.cancel();
+		else if (
+			!confirm(`${plural(pendingCount, 'tick')} not saved to Terrain yet. Leave without them?`)
+		)
+			navigation.cancel();
+	});
 
 	async function switchMode(to: Mode) {
 		if (to === mode) return;
@@ -840,9 +853,20 @@
 				disabled={saving || index === 0}
 				onclick={() => move(-1)}>Previous</button
 			>
-			<span class="small muted"
-				>{#if saving}Saving...{:else if pendingCount > 0}{plural(pendingCount, 'tick')} to save{/if}</span
-			>
+			{#if saving}
+				<span class="small muted">Saving...</span>
+			{:else if mode === 'statement' && pendingCount > 0}
+				<button
+					type="button"
+					class="btn btn-link btn-sm save-now"
+					disabled={!verifierValid}
+					onclick={() => save()}>Save {plural(pendingCount, 'tick')} now</button
+				>
+			{:else}
+				<span class="small muted"
+					>{#if pendingCount > 0}{plural(pendingCount, 'tick')} to save{/if}</span
+				>
+			{/if}
 			{#if index < total - 1}
 				<button
 					type="button"
@@ -992,6 +1016,10 @@
 	.statement {
 		margin: 0.25rem 0 0.5rem;
 		font-size: 1.15rem;
+	}
+
+	.save-now {
+		padding-inline: 0.25rem;
 	}
 
 	.saved-note {

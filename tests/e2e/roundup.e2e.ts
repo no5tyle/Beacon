@@ -79,7 +79,7 @@ test('works through a theme youth by youth, saving each as they move on', async 
 	await expect(page.locator('.result-row')).toContainText('Submitted for review');
 });
 
-test('works through statement by statement, from a youth’s page', async ({ page }) => {
+test('works through statement by statement, saving them together at the end', async ({ page }) => {
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'progress/unit-1-m0/');
@@ -91,11 +91,14 @@ test('works through statement by statement, from a youth’s page', async ({ pag
 	await chooseStatements(page);
 	const bushwalking = (stage: number) =>
 		page.locator('.stage-card', { hasText: `Bushwalking Stage ${stage}` });
-	// Picked one by one: the review statement on Ava's Bushwalking 4 and Liam's Bushwalking 3; Ava has
-	// Bushwalking 4's map statement already, so it can't be picked for her
+	// Picked one by one: the review statement on Ava's Bushwalking 4, and the knots and review ones on
+	// Liam's Bushwalking 3. Ava has Bushwalking 4's map statement already, so it can't be picked for her
 	await expect(bushwalking(4).getByLabel(/I can use a map and compass/)).toBeDisabled();
 	await bushwalking(4)
 		.getByLabel(/I can talk about what went well/)
+		.check();
+	await bushwalking(3)
+		.getByLabel(/I can tie a reef knot/)
 		.check();
 	await bushwalking(3)
 		.getByLabel(/I can talk about what went well/)
@@ -103,30 +106,58 @@ test('works through statement by statement, from a youth’s page', async ({ pag
 	await page.getByRole('button', { name: 'Work through' }).click();
 
 	await page.getByRole('tab', { name: 'By statement' }).click();
-	await expect(page.locator('.statement')).toHaveText(
-		'I can talk about what went well and what I would change.'
-	);
+	await expect(page.locator('.statement')).toHaveText('I can tie a reef knot and a clove hitch.');
 	await expect(page.locator('.work-head')).toContainText('Bushwalking Stage 3');
-	await expect(page.locator('.work-head')).toContainText('1 of 2');
+	await expect(page.locator('.work-head')).toContainText('1 of 3');
 	// Only the youth working on that stage
 	await expect(page.locator('.pick-row')).toHaveText([/Liam Smith/]);
 	await page.getByRole('button', { name: 'Tick everyone' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();
-	await expect(page.locator('.work-head')).toContainText('Bushwalking Stage 4');
-	expect(saves(terrain.writes).map((w) => w.request)).toEqual([
-		expect.stringContaining('unit-1-m1')
-	]);
-	// Going back shows it saved
-	await page.getByRole('button', { name: 'Previous' }).click();
-	await expect(page.locator('.pick-row', { hasText: 'Liam Smith' })).toContainText('Saved');
-	await expect(page.locator('.pick-row input')).toBeDisabled();
+	await expect(page.locator('.statement')).toHaveText(
+		'I can talk about what went well and what I would change.'
+	);
+	await page.getByLabel('Liam Smith').check();
 	await page.getByRole('button', { name: 'Next' }).click();
-
+	await expect(page.locator('.work-head')).toContainText('Bushwalking Stage 4');
 	await page.getByLabel('Ava Nguyen').check();
+
+	// Nothing's saved while moving between statements: the ticks wait, and going back keeps them
+	expect(saves(terrain.writes)).toHaveLength(0);
+	await page.getByRole('button', { name: 'Previous' }).click();
+	await expect(page.getByLabel('Liam Smith')).toBeChecked();
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page.getByRole('button', { name: 'Save 3 ticks now' })).toBeVisible();
+
+	// Finish saves them together: one save for each youth and stage, Liam's with both statements
 	await page.getByRole('button', { name: 'Finish' }).click();
 	await expect(page.locator('.summary')).toBeVisible();
-	expect(saves(terrain.writes)).toHaveLength(2);
-	expect(answered(saves(terrain.writes)[1].body)).toContain('bushwalking_4_review');
+	const done = saves(terrain.writes);
+	expect(done.map((w) => w.request)).toEqual([
+		expect.stringContaining('unit-1-m0'),
+		expect.stringContaining('unit-1-m1')
+	]);
+	expect(answered(done[0].body)).toContain('bushwalking_4_review');
+	expect(answered(done[1].body)).toEqual(
+		expect.arrayContaining(['bushwalking_3_knots', 'bushwalking_3_review'])
+	);
+	await expect(page.locator('.summary-youth', { hasText: 'Liam Smith' }).locator('li')).toHaveCount(
+		2
+	);
+});
+
+test('by statement, Save now saves the ticks so far', async ({ page }) => {
+	const terrain = await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/?ids=unit-1-m1');
+	await chooseStatements(page);
+	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await page.getByRole('tab', { name: 'By statement' }).click();
+	await page.getByLabel('Liam Smith').check();
+	await page.getByRole('button', { name: 'Save 1 tick now' }).click();
+	await expect(page.locator('.pick-row', { hasText: 'Liam Smith' })).toContainText('Saved');
+	expect(saves(terrain.writes)).toHaveLength(1);
+	await expect(page.locator('.action-bar')).not.toContainText('to save');
 });
 
 test('a stage none of them is working on can be added, for all of them', async ({ page }) => {
@@ -136,4 +167,30 @@ test('a stage none of them is working on can be added, for all of them', async (
 	await chooseStatements(page);
 	await page.getByLabel('Add another stage').selectOption({ label: 'Cycling 2' });
 	await expect(page.locator('.stage-card', { hasText: 'Cycling Stage 2' })).toBeVisible();
+});
+
+test('leaving with ticks not yet saved asks first', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/?ids=unit-1-m1');
+	await chooseStatements(page);
+	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await page.getByRole('tab', { name: 'By statement' }).click();
+	await page.getByLabel('Liam Smith').check();
+	// Staying keeps the roundup and its tick
+	page.once('dialog', (dialog) => {
+		expect(dialog.message()).toContain('1 tick not saved to Terrain yet');
+		void dialog.dismiss();
+	});
+	await page.evaluate(() => {
+		const home = document.querySelector('a.brand')?.getAttribute('href') ?? '/';
+		const link = document.createElement('a');
+		link.href = home + 'insights/';
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+	});
+	await expect(page.locator('h2')).toHaveText('Roundup');
+	await expect(page.getByLabel('Liam Smith')).toBeChecked();
 });
