@@ -1,5 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { fakeTerrain, logIn, navigate } from './terrain.js';
+
+/** Ticks a submission and opens the confirm for approving what's ticked */
+async function tickToApprove(card: Locator) {
+	await card.getByRole('checkbox', { name: /^Approve / }).check();
+	await card
+		.locator('xpath=ancestor::section[contains(@class, "approval-section")]')
+		.getByRole('button', { name: /^Approve \d+$/ })
+		.click();
+}
 
 test('Approve, Award and Submit tabs list what waits, with who has voted', async ({ page }) => {
 	await fakeTerrain(page);
@@ -25,11 +34,11 @@ test('Approve, Award and Submit tabs list what waits, with who has voted', async
 	const milestone = toApprove.getByRole('region', { name: 'Liam Smith' }).locator('.approval-card');
 	await expect(milestone).toContainText('Review · submitted 3 days ago');
 	await expect(milestone).toContainText('1 of 2 approved (Kim Leader)');
-	await expect(milestone.getByRole('button', { name: 'Approve' })).toBeVisible();
-	// Already voted on, or not this leader's to action: no button
+	await expect(milestone.getByRole('checkbox', { name: /^Approve / })).toBeVisible();
+	// Already voted on, or not this leader's to action: nothing to tick
 	const voted = toApprove.getByRole('region', { name: 'Ava Nguyen' }).locator('.approval-card');
 	await expect(voted).toContainText("You've voted on this one.");
-	await expect(voted.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+	await expect(voted.getByRole('checkbox', { name: /^Approve / })).toHaveCount(0);
 	await expect(page.getByRole('region', { name: /^Ready to award/ })).toHaveCount(0);
 
 	// Awards on their own tab
@@ -72,14 +81,14 @@ test('approves after confirming, sending what Terrain’s Approvals tab sends', 
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Mia Brown' })
 		.locator('.approval-card');
-	await card.getByRole('button', { name: 'Approve' }).click();
-	await expect(card.locator('.confirm-box')).toContainText('Approve OAS Camping 1 for Mia Brown?');
-	await expect(card.locator('.confirm-box')).toContainText('this would be approval 1 of 2');
-	await card.getByRole('button', { name: 'Cancel' }).click();
+	await tickToApprove(card);
+	await expect(page.locator('.confirm-box')).toContainText('Approve OAS Camping 1 for Mia Brown?');
+	await expect(page.locator('.confirm-box')).toContainText('this would be approval 1 of 2');
+	await page.locator('.confirm-box').getByRole('button', { name: 'Cancel' }).click();
 	expect(terrain.writes).toEqual([]);
 
-	await card.getByRole('button', { name: 'Approve' }).click();
-	await card.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(card);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(page.locator('.alert-success')).toHaveText(
 		'Approved OAS Camping 1 for Mia Brown. It needs 1 more Unit Council member to approve.'
 	);
@@ -102,8 +111,8 @@ test('the second approval sends it through, and it leaves the list', async ({ pa
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Liam Smith' })
 		.locator('.approval-card');
-	await card.getByRole('button', { name: 'Approve' }).click();
-	await card.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(card);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(page.locator('.alert-success')).toHaveText('Approved Milestone 1 for Liam Smith.');
 	await expect(
 		page
@@ -219,8 +228,8 @@ test('something approved through shows in the History', async ({ page }) => {
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Liam Smith' })
 		.locator('.approval-card');
-	await card.getByRole('button', { name: 'Approve' }).click();
-	await card.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(card);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(page.locator('.alert-success')).toHaveText('Approved Milestone 1 for Liam Smith.');
 
 	await page.getByRole('button', { name: 'Filters' }).click();
@@ -242,8 +251,8 @@ test('what the leader did shows at once, even while Terrain is slow to list it',
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Mia Brown' })
 		.locator('.approval-card');
-	await mia.getByRole('button', { name: 'Approve' }).click();
-	await mia.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(mia);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(mia).toContainText('1 of 2 approved (Sam Leader)');
 	await expect(mia).toContainText("You've voted on this one.");
 	// The deciding approval: it leaves the list straight away and stays gone
@@ -251,8 +260,8 @@ test('what the leader did shows at once, even while Terrain is slow to list it',
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Liam Smith' })
 		.locator('.approval-card');
-	await liam.getByRole('button', { name: 'Approve' }).click();
-	await liam.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(liam);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(liam).toHaveCount(0);
 	await expect(page.locator('.summary')).toHaveText(
 		'Mt Example Scouts · 3 to approve · 1 to award'
@@ -288,16 +297,16 @@ test('the deciding approval of a special interest area plan can move it on to th
 	await logIn(page);
 	await navigate(page, 'approvals/');
 	const card = page.getByRole('region', { name: 'Ava Nguyen' }).locator('.approval-card');
-	await card.getByRole('button', { name: 'Approve' }).click();
+	await tickToApprove(card);
 	// Named for the project, with its area underneath
 	await expect(card.locator('.strong')).toHaveText('Bracelet making business');
 	await expect(card.locator('.subtitle')).toHaveText('Adventure Sport · Plan');
-	await expect(card.locator('.confirm-box')).toContainText(
+	await expect(page.locator('.confirm-box')).toContainText(
 		'Approve Bracelet making business for Ava Nguyen?'
 	);
-	const box = card.getByLabel("If it's the plan, move it on to the review for Ava Nguyen");
+	const box = page.getByLabel("If it's the plan, move it on to the review for Ava Nguyen");
 	await expect(box).toBeChecked();
-	await card.getByRole('button', { name: 'Yes, approve' }).click();
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(page.locator('.alert-success')).toHaveText(
 		'Approved Bracelet making business for Ava Nguyen. Moved it on to the review.'
 	);
@@ -336,9 +345,9 @@ test('unticked, the deciding approval of a plan only approves', async ({ page })
 	await logIn(page);
 	await navigate(page, 'approvals/');
 	const card = page.getByRole('region', { name: 'Ava Nguyen' }).locator('.approval-card');
-	await card.getByRole('button', { name: 'Approve' }).click();
-	await card.getByLabel("If it's the plan, move it on to the review for Ava Nguyen").uncheck();
-	await card.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(card);
+	await page.getByLabel("If it's the plan, move it on to the review for Ava Nguyen").uncheck();
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(page.locator('.alert-success')).toHaveText(
 		'Approved Bracelet making business for Ava Nguyen.'
 	);
@@ -355,8 +364,8 @@ test('no move-on box on a first approval', async ({ page }) => {
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Mia Brown' })
 		.locator('.approval-card');
-	await card.getByRole('button', { name: 'Approve' }).click();
-	await expect(card.getByRole('checkbox')).toHaveCount(0);
+	await tickToApprove(card);
+	await expect(page.locator('.move-to-review')).toHaveCount(0);
 });
 
 test('awards after confirming the date, sending what Terrain’s Approvals tab sends', async ({
@@ -371,13 +380,13 @@ test('awards after confirming the date, sending what Terrain’s Approvals tab s
 	const award = section.locator('.approval-card');
 	await expect(award).toContainText('Award · submitted 2 days ago');
 	await expect(award).not.toContainText('of 2 approved');
-	await expect(award.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+	await expect(award.getByRole('checkbox', { name: /^Approve / })).toHaveCount(0);
 	// Nothing ticked, nothing to award
 	await expect(section.getByRole('button', { name: /^Award/ })).toBeDisabled();
 
 	await section.getByLabel('Award OAS Bushcraft 1 to Noah Jones').check();
 	await section.getByRole('button', { name: 'Award 1' }).click();
-	const confirm = section.locator('.confirm-box');
+	const confirm = page.locator('.confirm-box');
 	await expect(confirm).toContainText('Award OAS Bushcraft 1 to Noah Jones?');
 	const date = confirm.getByLabel('Date awarded');
 	const today = await page.evaluate(() => {
@@ -426,8 +435,8 @@ test("lists the chosen unit's approvals, and switching units switches the list",
 		.getByRole('region', { name: /^To approve/ })
 		.getByRole('region', { name: 'Mia Brown' })
 		.locator('.approval-card');
-	await mia.getByRole('button', { name: 'Approve' }).click();
-	await mia.getByRole('button', { name: 'Yes, approve' }).click();
+	await tickToApprove(mia);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
 	await expect(mia).toContainText("You've voted on this one.");
 	expect(terrain.writes.map((w) => w.request)).toEqual([
 		'POST achievements/submissions/unit-2-sub-2/assessments'
@@ -453,7 +462,7 @@ test("lists the chosen unit's approvals, and switching units switches the list",
 		page
 			.getByRole('region', { name: /^To approve/ })
 			.getByRole('region', { name: 'Mia Brown' })
-			.getByRole('button', { name: 'Approve' })
+			.getByRole('checkbox', { name: /^Approve / })
 	).toBeVisible();
 });
 
@@ -480,7 +489,7 @@ test('awards several together, on one date', async ({ page }) => {
 	await section.getByRole('button', { name: 'Tick all' }).click();
 	await section.getByLabel('Award Milestone 1 to Liam Smith').uncheck();
 	await section.getByRole('button', { name: 'Award 2' }).click();
-	const confirm = section.locator('.confirm-box');
+	const confirm = page.locator('.confirm-box');
 	await expect(confirm).toContainText('Award these 2?');
 	await expect(confirm.locator('li')).toHaveText([
 		'OAS Camping 1, Mia Brown',
@@ -532,7 +541,7 @@ test('ready milestones are ticked and submitted for review together, as the yout
 	const ready = page.locator('section[aria-label="Ready to submit"]');
 	await ready.getByLabel('Submit Milestone 3 for Mia Brown').check();
 	await ready.getByRole('button', { name: 'Submit 1' }).click();
-	await expect(ready.locator('.confirm-box')).toContainText(
+	await expect(page.locator('.confirm-box')).toContainText(
 		'Submit Milestone 3 for Mia Brown for review?'
 	);
 	await ready.getByRole('button', { name: 'Yes, submit' }).click();
@@ -637,4 +646,25 @@ test('flags a youth who is also in another of the leader’s units, in case it i
 		page.getByRole('region', { name: 'Liam Smith' }).locator('.approval-card').first()
 	).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Liam Smith' }).locator('.also-in')).toHaveCount(0);
+});
+
+test('several are approved together after one confirm, as Award does', async ({ page }) => {
+	const terrain = await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'approvals/');
+	const section = page.getByRole('region', { name: /^To approve/ });
+	// Nothing ticked, nothing to approve
+	await expect(section.getByRole('button', { name: /^Approve/ })).toBeDisabled();
+	await section.getByRole('button', { name: 'Tick all' }).click();
+	// Ava's has this leader's vote already, and Noah's isn't one Beacon approves, so two can be ticked
+	await expect(section.getByRole('checkbox', { name: /^Approve / })).toHaveCount(2);
+	await section.getByRole('button', { name: 'Approve 2' }).click();
+	await expect(page.locator('.confirm-box')).toContainText('Approve these 2?');
+	await expect(page.locator('.confirm-box li')).toHaveCount(2);
+	expect(terrain.writes).toEqual([]);
+	await page.getByRole('button', { name: 'Yes, approve' }).click();
+	await expect(page.locator('.alert-success')).toContainText('Approved 2.');
+	expect(
+		terrain.writes.filter((w) => w.request.endsWith('/assessments')).map((w) => w.request)
+	).toHaveLength(2);
 });

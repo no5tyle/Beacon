@@ -259,6 +259,14 @@
 	</div>
 	{#if details}
 		<div class="toolbar">
+			<!-- The most common thing to do for a youth: sign off their statements, in a roundup with them -->
+			{#if !app.isYouth}
+				<a
+					class="btn btn-primary labelled-btn"
+					href={pagePath(`progress/roundup/?ids=${memberId}&start=statements`)}
+					><Icon name="pencil" /> Sign off</a
+				>
+			{/if}
 			<button
 				type="button"
 				class="btn labelled-btn {showFilters ? 'btn-primary' : 'btn-outline-primary'}"
@@ -726,6 +734,8 @@
 
 	.toolbar {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: 0.5rem;
 	}
 

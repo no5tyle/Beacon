@@ -30,6 +30,7 @@ test('progress reports for the unit, with the parts the leader ticks', async ({ 
 	);
 	// Statements only when asked for, on a page of their own
 	await expect(ava.locator('.statements-page')).toHaveCount(0);
+	await page.getByText('Customise').click();
 	await page.getByLabel('"I" statements still to do').check();
 	const statements = ava.locator('.statements-page');
 	await expect(statements.locator('.statements-head')).toContainText(
@@ -132,6 +133,7 @@ test('printed double-sided, each report starts on a new sheet', async ({ page })
 	await expect(page.locator('.report table.oas').first()).toBeVisible();
 	// Each report takes 3 pages: the front page and the statements, with every core stage the award
 	// still needs, over two
+	await page.getByText('Customise').click();
 	await page.getByLabel('Achieved "I" statements').check();
 	await page.getByLabel('"I" statements still to do').check();
 	await page.getByLabel('Non-core streams').check();
@@ -242,4 +244,32 @@ test('for a member trying it out, the report has the section logo, which can be 
 	await expect(logo).toHaveAttribute('src', /section-logos\/scout-black\.png$/);
 	await page.getByLabel('Section logo').uncheck();
 	await expect(ava.locator('.section-logo')).toHaveCount(0);
+});
+
+test('two presets choose what to include, with the parts under Customise', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/report/');
+	// Parent handout to start, the parts folded away
+	await expect(page.getByRole('button', { name: 'Parent handout' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.getByLabel('Achieved "I" statements')).toBeHidden();
+	const ava = page.locator('.report').filter({ hasText: 'Ava Nguyen' });
+	await expect(ava.locator('.statements-page')).toHaveCount(0);
+
+	// Full OAS detail adds every statement, done and to do, and the non-core streams
+	await page.getByRole('button', { name: 'Full OAS detail' }).click();
+	await expect(page.getByRole('button', { name: 'Full OAS detail' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(ava.locator('.statements-page')).toHaveCount(1);
+
+	// A part changed by hand is neither preset
+	await page.getByText('Customise').click();
+	await page.getByLabel('Signature lines').check();
+	await expect(page.locator('.presets [aria-pressed="true"]')).toHaveCount(0);
+	await expect(page.locator('.customise summary')).toContainText('your own choice');
 });

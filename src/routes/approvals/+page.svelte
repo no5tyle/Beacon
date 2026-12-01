@@ -47,7 +47,8 @@
 	let errorMessage = $state('');
 	// How the cards are grouped: by youth, or by achievement
 	let groupByMember = $state(true);
-	let confirming = $state('');
+	// The unit whose ticked approvals are being confirmed
+	let confirmingApprovals = $state('');
 	// Awards ticked to hand out together, and the day they're recorded against, today unless the leader
 	// picks an earlier one
 	const ticked = new SvelteSet<string>();
@@ -252,7 +253,6 @@
 		pending = [];
 		youthFilter = [];
 		message = null;
-		confirming = '';
 		// Only the unit reloads the list; what load() reads, such as whether it is loading, mustn't
 		untrack(load);
 	});
@@ -297,9 +297,15 @@
 				const awardGroups = grouped(toAward);
 				// The awards this leader can tick
 				const awardable = awardGroups.flatMap((g) => g.items).filter(canAwardInBeacon);
+				// The submissions this leader can still approve, ticked to approve together
+				const approvable = items.filter(
+					(a) => !a.isAward && canApproveInBeacon(a) && !hasVoted(a, me)
+				);
 				return {
 					unit,
 					items,
+					approvable,
+					tickedApprovals: approvable.filter((a) => ticked.has(a.submissionId)),
 					toApprove: items.filter((a) => !a.isAward),
 					toAward,
 					reviewGroups: grouped(items.filter((a) => !a.isAward)),
@@ -347,52 +353,83 @@
 	);
 	const names = (voters: { name: string }[]) => voters.map((v) => v.name).join(', ');
 
-	async function approve(approval: PendingApproval) {
-		if (working) return;
-		working = approval.submissionId;
-		message = null;
+	/** Approves one; says whether Terrain took it, and whether moving a plan on to the review failed */
+	async function approveOne(approval: PendingApproval) {
 		const result = await approvals.approve(approval);
 		// Only once the approval is in: a plan Terrain hasn't approved can't move on
 		const moved =
 			result.success && moveToReview && !youthView && mayMoveToReview(approval)
 				? await approvals.moveToReview(approval)
 				: null;
-		working = '';
-		confirming = '';
-		if (result.success) {
-			const votes = approval.approvedBy.length + 1;
-			const approved = `Approved ${approvalTitle(approval)} for ${approval.memberName}.`;
-			message =
-				moved && !moved.success
-					? {
-							text: `${approved} It couldn't be moved on to the review${moved.status > 0 ? ` (response ${moved.status})` : ''}: ${approval.memberName} can move it on in Terrain.`,
-							isError: true
-						}
-					: {
-							text:
-								votes >= VOTES_NEEDED
-									? moved?.moved
-										? `${approved} Moved it on to the review.`
-										: approved
-									: `${approved} It needs ${VOTES_NEEDED - votes} more Unit Council ${VOTES_NEEDED - votes === 1 ? 'member' : 'members'} to approve.`,
-							isError: false
-						};
-		} else {
-			message = {
-				text:
-					result.status > 0
-						? `Terrain didn't accept the approval (response ${result.status}). Check it in Terrain before trying again.`
-						: result.body || "Couldn't approve. Check it in Terrain before trying again.",
-				isError: true
-			};
-		}
-		if (result.success) await recordAction([approval], isDecidingVote(approval) ? 'done' : 'voted');
-		else await load();
+		return { approval, result, moved };
 	}
 
-	function confirmApprove(approval: PendingApproval) {
+	/** Approves the ticked submissions one at a time, as Award does, after one confirm */
+	async function approveTicked(view: UnitView) {
+		const list = view.tickedApprovals;
+		if (working || list.length === 0) return;
+		working = 'approvals';
+		message = null;
+		const results: Awaited<ReturnType<typeof approveOne>>[] = [];
+		for (const approval of list) results.push(await approveOne(approval));
+		working = '';
+		confirmingApprovals = '';
+		const done = results.filter((r) => r.result.success);
+		const failed = results.filter((r) => !r.result.success);
+		const notMoved = done.filter((r) => r.moved && !r.moved.success);
+		const shortOfVotes = done.filter((r) => r.approval.approvedBy.length + 1 < VOTES_NEEDED);
+		const named = (r: (typeof results)[number]) =>
+			`${approvalTitle(r.approval)} for ${r.approval.memberName}`;
+		let text = '';
+		if (done.length === 1) {
+			const r = done[0];
+			const votes = r.approval.approvedBy.length + 1;
+			text = `Approved ${named(r)}.`;
+			if (notMoved.length > 0)
+				text += ` It couldn't be moved on to the review${r.moved!.status > 0 ? ` (response ${r.moved!.status})` : ''}: ${r.approval.memberName} can move it on in Terrain.`;
+			else if (votes < VOTES_NEEDED)
+				text += ` It needs ${VOTES_NEEDED - votes} more Unit Council ${VOTES_NEEDED - votes === 1 ? 'member' : 'members'} to approve.`;
+			else if (r.moved?.moved) text += ' Moved it on to the review.';
+		} else if (done.length > 1) {
+			text = `Approved ${done.length}.`;
+			if (shortOfVotes.length > 0)
+				text += ` ${shortOfVotes.length} still ${shortOfVotes.length === 1 ? 'needs' : 'need'} more Unit Council members to approve.`;
+			if (notMoved.length > 0)
+				text += ` ${notMoved.map(named).join(', ')} couldn't be moved on to the review: move ${notMoved.length === 1 ? 'it' : 'them'} on in Terrain.`;
+		}
+		if (failed.length > 0)
+			text = [
+				text,
+				failed.length === 1 && done.length === 0
+					? failed[0].result.status > 0
+						? `Terrain didn't accept the approval (response ${failed[0].result.status}). Check it in Terrain before trying again.`
+						: failed[0].result.body || "Couldn't approve. Check it in Terrain before trying again."
+					: `Terrain didn't accept ${failed.map(named).join(', ')}. Check ${failed.length === 1 ? 'it' : 'them'} in Terrain before trying again.`
+			]
+				.filter(Boolean)
+				.join(' ');
+		message = { text, isError: failed.length > 0 || notMoved.length > 0 };
+		for (const r of done) ticked.delete(r.approval.submissionId);
+		if (done.length > 0) {
+			const deciding = done.filter((r) => isDecidingVote(r.approval)).map((r) => r.approval);
+			const voted = done.filter((r) => !isDecidingVote(r.approval)).map((r) => r.approval);
+			if (deciding.length > 0) await recordAction(deciding, 'done');
+			if (voted.length > 0) await recordAction(voted, 'voted');
+		} else await load();
+	}
+
+	function toggleAllApprovals(view: UnitView) {
+		const all = view.tickedApprovals.length === view.approvable.length;
+		for (const a of view.approvable) {
+			if (all) ticked.delete(a.submissionId);
+			else ticked.add(a.submissionId);
+		}
+	}
+
+	function confirmApprovals(view: UnitView) {
 		moveToReview = true;
-		confirming = approval.submissionId;
+		confirmingAwards = '';
+		confirmingApprovals = view.unit.id;
 	}
 
 	function toggleAllAwards(view: UnitView) {
@@ -405,7 +442,7 @@
 
 	function confirmAwards(view: UnitView) {
 		awardDate = localDate();
-		confirming = '';
+		confirmingApprovals = '';
 		confirmingAwards = view.unit.id;
 	}
 
@@ -509,44 +546,19 @@
 		{:else if approval.isAward}
 			<div class="small muted award-note">Terrain doesn't let you award this one.</div>
 		{:else if canApproveInBeacon(approval) && !voted}
-			{#if confirming === approval.submissionId}
-				<div class="confirm-box">
-					<strong>Approve {approvalTitle(approval)} for {approval.memberName}?</strong>
-					<p class="small">
-						Terrain records your approval as a Unit Council member. It goes through once {VOTES_NEEDED}
-						members have approved; this would be approval {approval.approvedBy.length + 1} of
-						{VOTES_NEEDED}.
-					</p>
-					{#if mayMoveToReview(approval) && !youthView}
-						<label class="small move-to-review"
-							><input type="checkbox" class="form-check-input" bind:checked={moveToReview} />
-							If it's the plan, move it on to the review for {approval.memberName}</label
-						>
-					{/if}
-					<button
-						type="button"
-						class="btn btn-sm btn-success"
-						disabled={working !== ''}
-						onclick={() => approve(approval)}
-						>{working === approval.submissionId ? 'Approving...' : 'Yes, approve'}</button
-					>
-					<button
-						type="button"
-						class="btn btn-sm btn-outline-secondary"
-						disabled={working !== ''}
-						onclick={() => (confirming = '')}>Cancel</button
-					>
-				</div>
-			{:else}
-				<div class="actions">
-					<button
-						type="button"
-						class="btn btn-sm btn-outline-primary"
-						disabled={working !== ''}
-						onclick={() => confirmApprove(approval)}><Icon name="check" /> Approve</button
-					>
-				</div>
-			{/if}
+			<label class="small award-pick"
+				><input
+					type="checkbox"
+					class="form-check-input"
+					disabled={working !== ''}
+					checked={ticked.has(approval.submissionId)}
+					onchange={(e) =>
+						e.currentTarget.checked
+							? ticked.add(approval.submissionId)
+							: ticked.delete(approval.submissionId)}
+				/>
+				Approve {approvalTitle(approval)} for {approval.memberName}</label
+			>
 		{:else if voted}
 			<div class="small muted voted">You've voted on this one.</div>
 		{/if}
@@ -570,8 +582,75 @@
 	{#if tab === 'approve' && view.reviewGroups.length > 0}
 		<section class="approval-section" aria-label="To approve">
 			<p class="small muted">
-				Submitted for the Unit Council's review: approve each after a confirm.
+				Submitted for the Unit Council's review. Tick the ones to approve them together.
 			</p>
+			{#if view.approvable.length > 0}
+				<div class="award-bar">
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-secondary"
+						disabled={working !== ''}
+						onclick={() => toggleAllApprovals(view)}
+						>{view.tickedApprovals.length === view.approvable.length
+							? 'Untick all'
+							: 'Tick all'}</button
+					>
+					<button
+						type="button"
+						class="btn btn-sm btn-primary"
+						disabled={working !== '' || view.tickedApprovals.length === 0}
+						onclick={() => confirmApprovals(view)}
+						><Icon name="check" /> Approve {view.tickedApprovals.length > 0
+							? view.tickedApprovals.length
+							: ''}</button
+					>
+				</div>
+				{#if confirmingApprovals === view.unit.id && view.tickedApprovals.length > 0}
+					{@const list = view.tickedApprovals}
+					{@const plans = list.filter((a) => mayMoveToReview(a))}
+					<div class="confirm-box">
+						<strong
+							>Approve {list.length === 1
+								? `${approvalTitle(list[0])} for ${list[0].memberName}`
+								: `these ${list.length}`}?</strong
+						>
+						{#if list.length > 1}
+							<ul class="small award-list">
+								{#each list as a (a.submissionId)}
+									<li>{approvalTitle(a)}, {a.memberName}</li>
+								{/each}
+							</ul>
+						{/if}
+						<p class="small">
+							Terrain records your approval as a Unit Council member. Each goes through once {VOTES_NEEDED}
+							members have approved{list.length === 1
+								? `; this would be approval ${list[0].approvedBy.length + 1} of ${VOTES_NEEDED}`
+								: ''}.
+						</p>
+						{#if plans.length > 0 && !youthView}
+							<label class="small move-to-review"
+								><input type="checkbox" class="form-check-input" bind:checked={moveToReview} />
+								If it's the plan, move it on to the review for {plans
+									.map((a) => a.memberName)
+									.join(', ')}</label
+							>
+						{/if}
+						<button
+							type="button"
+							class="btn btn-sm btn-success"
+							disabled={working !== ''}
+							onclick={() => approveTicked(view)}
+							>{working === 'approvals' ? 'Approving...' : 'Yes, approve'}</button
+						>
+						<button
+							type="button"
+							class="btn btn-sm btn-outline-secondary"
+							disabled={working !== ''}
+							onclick={() => (confirmingApprovals = '')}>Cancel</button
+						>
+					</div>
+				{/if}
+			{/if}
 			{@render approvalGroups(view.reviewGroups)}
 		</section>
 	{/if}
@@ -960,7 +1039,6 @@
 		color: var(--text);
 	}
 
-	.actions,
 	.voted,
 	.award-note {
 		margin-top: 0.5rem;

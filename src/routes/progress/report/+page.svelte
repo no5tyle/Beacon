@@ -21,7 +21,12 @@
 	} from '#lib/model/insights/memberModels.js';
 	import type { PriorityTask } from '#lib/model/insights/models.js';
 	import { rulesFor } from '#lib/model/insights/settings.js';
-	import { offersSectionLogos, type ReportOptions } from '#lib/model/report.js';
+	import {
+		matchingPreset,
+		offersSectionLogos,
+		REPORT_PRESETS,
+		type ReportOptions
+	} from '#lib/model/report.js';
 	import { asc, groupBy, sortBy } from '#lib/model/util.js';
 	import { pagePath } from '#lib/paths.js';
 	import { app, insights, members, progress, reports } from '#lib/services/index.js';
@@ -60,6 +65,8 @@
 	];
 
 	let options = $state(readReportOptions());
+	// Customise starts open only when the remembered choice is neither preset
+	let customiseOpen = $state(!matchingPreset(readReportOptions()));
 	$effect(() => writeReportOptions($state.snapshot(options)));
 
 	let youth = $state<MemberSummary[]>([]);
@@ -332,17 +339,37 @@
 	<div class="choices card-grid">
 		<section class="card">
 			<h3>Include</h3>
-			{#each PARTS as part (part.key)}
-				<label class="check" class:indent={part.under}>
-					<input
-						type="checkbox"
-						class="form-check-input"
-						bind:checked={options[part.key]}
-						disabled={part.under ? !options[part.under] : false}
-					/>
-					{part.label}
-				</label>
-			{/each}
+			<!-- Two ready-made choices; the parts themselves fold away under Customise -->
+			<div class="chip-group presets" role="group" aria-label="Include">
+				{#each REPORT_PRESETS as preset (preset.name)}
+					<button
+						type="button"
+						class="btn chip {matchingPreset(options) === preset.name
+							? 'btn-primary'
+							: 'btn-outline-primary'}"
+						aria-pressed={matchingPreset(options) === preset.name}
+						onclick={() => Object.assign(options, preset.content)}>{preset.name}</button
+					>
+				{/each}
+			</div>
+			<details class="customise" bind:open={customiseOpen}>
+				<summary
+					>Customise{#if !matchingPreset(options)}<span class="muted">
+							· your own choice</span
+						>{/if}</summary
+				>
+				{#each PARTS as part (part.key)}
+					<label class="check" class:indent={part.under}>
+						<input
+							type="checkbox"
+							class="form-check-input"
+							bind:checked={options[part.key]}
+							disabled={part.under ? !options[part.under] : false}
+						/>
+						{part.label}
+					</label>
+				{/each}
+			</details>
 			<h3 class="printing">Printing</h3>
 			<label class="check">
 				<input type="checkbox" class="form-check-input" bind:checked={options.doubleSided} />
@@ -720,6 +747,17 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 40px;
+	}
+
+	.presets {
+		margin: 0.25rem 0 0.5rem;
+	}
+
+	.customise summary {
+		min-height: 40px;
+		padding-top: 0.5rem;
+		color: var(--link);
+		cursor: pointer;
 	}
 
 	.check.indent {

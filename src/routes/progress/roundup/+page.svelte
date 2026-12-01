@@ -98,6 +98,9 @@
 						asc((m) => m.lastName)
 					);
 					chosen = asked.filter((id) => youth.some((y) => y.id === id));
+					// From a youth's Sign off, straight on to their statements
+					if (page.url.searchParams.get('start') === 'statements' && chosen.length > 0)
+						void goToStatements();
 				})
 				.catch(() => (message = "Couldn't load the unit's youth from Terrain."));
 		});

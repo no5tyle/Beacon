@@ -330,3 +330,13 @@ test('Roundup is under Youth, and an old Record link still finds it', async ({
 	await page.locator('.back-link', { hasText: 'Youth' }).click();
 	await expect(page).toHaveURL(/\/progress\/$/);
 });
+
+test('Sign off on a youth’s page goes straight to their statements', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/unit-1-m0/');
+	await page.getByRole('link', { name: 'Sign off' }).click();
+	await expect(page).toHaveURL(/\/progress\/roundup\/\?ids=unit-1-m0&start=statements$/);
+	await expect(page.locator('.subtitle')).toHaveText('For Ava');
+	await expect(page.locator('.stage-head').first()).toContainText('Bushcraft Stage 3');
+});

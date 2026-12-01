@@ -41,7 +41,7 @@ export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
 	notYetStatements: false,
 	nonCoreOAS: false,
 	sia: true,
-	logbook: true,
+	logbook: false,
 	note: true,
 	signatures: false,
 	doubleSided: false,
@@ -57,6 +57,56 @@ export const SECTION_LOGO_MEMBERS = ['256412'];
 
 export const offersSectionLogos = (memberNumber: string) =>
 	SECTION_LOGO_MEMBERS.includes(memberNumber);
+
+/** The parts a report includes, without how it's printed */
+export type ReportContent = Omit<ReportOptions, 'doubleSided' | 'colour' | 'logos'>;
+
+/**
+ * Ready-made choices of what to include: a page to hand to parents, or everything about their OAS. Each
+ * part can still be ticked or unticked after
+ */
+export const REPORT_PRESETS: { name: string; content: ReportContent }[] = [
+	{
+		name: 'Parent handout',
+		content: {
+			summary: true,
+			nextSteps: true,
+			milestones: true,
+			award: true,
+			oas: true,
+			achievedStatements: false,
+			notYetStatements: false,
+			nonCoreOAS: false,
+			sia: true,
+			logbook: false,
+			note: true,
+			signatures: false
+		}
+	},
+	{
+		name: 'Full OAS detail',
+		content: {
+			summary: true,
+			nextSteps: true,
+			milestones: true,
+			award: true,
+			oas: true,
+			achievedStatements: true,
+			notYetStatements: true,
+			nonCoreOAS: true,
+			sia: true,
+			logbook: false,
+			note: false,
+			signatures: false
+		}
+	}
+];
+
+/** The preset the options match, if any */
+export const matchingPreset = (options: ReportOptions) =>
+	REPORT_PRESETS.find((p) =>
+		(Object.keys(p.content) as (keyof ReportContent)[]).every((k) => options[k] === p.content[k])
+	)?.name ?? '';
 
 /** Saved options, with anything missing or not a yes/no taken from the defaults */
 export function restoreReportOptions(saved: unknown): ReportOptions {
