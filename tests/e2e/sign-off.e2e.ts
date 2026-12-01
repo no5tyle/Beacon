@@ -137,7 +137,7 @@ test('either way round: youth first from Record too', async ({ page }) => {
 	await logIn(page);
 	await navigate(page, 'oas/sign-off/');
 	await page.getByRole('tab', { name: 'Youth first' }).click();
-	await expect(page.getByRole('tab', { name: 'By patrol' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Patrol', exact: true })).toBeVisible();
 	await page.getByLabel('Ava Nguyen').check();
 	await page.getByRole('button', { name: 'Choose statements' }).click();
 	await expect(page.locator('.subtitle')).toHaveText('For Ava');

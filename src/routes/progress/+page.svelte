@@ -243,7 +243,7 @@
 										>{/if}
 									{#if member.unitCouncil}<span
 											class="badge badge-plain council"
-											title="On the Unit Council">UC</span
+											title="On the Unit Council">Council</span
 										>{/if}
 									{#if grouping !== 'patrol' && member.patrolName}<span
 											class="small muted patrol-name">{member.patrolName}</span

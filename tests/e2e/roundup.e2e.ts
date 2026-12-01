@@ -257,8 +257,8 @@ test('youth are listed by patrol, a whole patrol picked at once', async ({ page 
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'progress/roundup/');
-	await expect(page.getByRole('tab', { name: 'By patrol' })).toHaveAttribute(
-		'aria-selected',
+	await expect(page.getByRole('button', { name: 'Patrol', exact: true })).toHaveAttribute(
+		'aria-pressed',
 		'true'
 	);
 	const wombat = page.getByRole('region', { name: 'Wombat' });
@@ -274,7 +274,7 @@ test('youth are listed by patrol, a whole patrol picked at once', async ({ page 
 	await expect(page.locator('.action-bar')).toContainText('0 youth');
 
 	// By name, everyone in one list, remembered for next time
-	await page.getByRole('tab', { name: 'By name' }).click();
+	await page.getByRole('button', { name: 'Name', exact: true }).click();
 	await expect(page.locator('.pick-row')).toHaveText([
 		/Ava Nguyen\s*Kookaburra/,
 		/Liam Smith/,
@@ -283,7 +283,10 @@ test('youth are listed by patrol, a whole patrol picked at once', async ({ page 
 	]);
 	await navigate(page, 'insights/');
 	await navigate(page, 'progress/roundup/');
-	await expect(page.getByRole('tab', { name: 'By name' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('button', { name: 'Name', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
 });
 
 test('a whole stage can be picked at once, and unpicked', async ({ page }) => {

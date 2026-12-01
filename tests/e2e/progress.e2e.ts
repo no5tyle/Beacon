@@ -20,7 +20,7 @@ test('Youth lists the youth by patrol, leaders first, and each opens their detai
 	]);
 	const cards = page.locator('.youth');
 	await expect(cards.first().locator('.duty')).toHaveText('PL');
-	await expect(cards.first().locator('.council')).toHaveText('UC');
+	await expect(cards.first().locator('.council')).toHaveText('Council');
 	// The patrol's average and who's moving up, once the unit's progress has loaded
 	await expect(kookaburra.locator('.summary')).toContainText('1 moving up within 6 months');
 	await expect(kookaburra.locator('.summary')).toContainText(/Australian Scout Award average \d+%/);

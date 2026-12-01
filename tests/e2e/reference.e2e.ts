@@ -8,10 +8,15 @@ test('the Reference works signed out, and filters and expands statements', async
 	// Core streams, 9 stages each, 6 statements a stage
 	await expect(page.getByText('162 statements')).toBeVisible();
 
+	// Search first; the other filters fold away behind Filters, which says how many are set
+	await expect(page.locator('#part')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Filters' }).click();
 	await page.getByRole('button', { name: 'Stage 2', exact: true }).click();
 	await page.selectOption('#part', 'Do');
 	await expect(page.getByText('9 statements')).toBeVisible();
 	await expect(page).toHaveURL(/stage=2&part=Do/);
+	await page.getByRole('button', { name: /^Filters/ }).click();
+	await expect(page.getByRole('button', { name: /^Filters/ })).toHaveText(/Filters\s+2/);
 
 	await page.locator('#search').fill('compass');
 	await expect(page.getByText('3 statements')).toBeVisible();

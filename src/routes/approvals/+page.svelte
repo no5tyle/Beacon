@@ -333,7 +333,7 @@
 	// Approve, Submit, then Award
 	const TABS: { key: Tab; label: string }[] = $derived([
 		{ key: 'approve', label: 'Approve' },
-		...(youthView ? [] : [{ key: 'submit' as const, label: 'Submit' }]),
+		...(youthView ? [] : [{ key: 'submit' as const, label: 'Ready to submit' }]),
 		{ key: 'award', label: 'Award' }
 	]);
 	// Every youth with something listed, to filter by

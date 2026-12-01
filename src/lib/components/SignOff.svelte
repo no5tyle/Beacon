@@ -1088,18 +1088,20 @@
 		{#if youth.length === 0}
 			<p class="muted">Loading the unit's youth...</p>
 		{:else}
-			<div class="tabs youth-by" role="tablist" aria-label="List youth">
+			<!-- The same control as the Youth list's -->
+			<div class="group-by" role="group" aria-label="Group by">
+				<span class="small muted">Group by</span>
 				<button
 					type="button"
-					role="tab"
-					aria-selected={youthBy === 'patrol'}
-					onclick={() => (youthBy = 'patrol')}>By patrol</button
+					class="btn chip {youthBy === 'patrol' ? 'btn-primary' : 'btn-outline-primary'}"
+					aria-pressed={youthBy === 'patrol'}
+					onclick={() => (youthBy = 'patrol')}>Patrol</button
 				>
 				<button
 					type="button"
-					role="tab"
-					aria-selected={youthBy === 'name'}
-					onclick={() => (youthBy = 'name')}>By name</button
+					class="btn chip {youthBy === 'name' ? 'btn-primary' : 'btn-outline-primary'}"
+					aria-pressed={youthBy === 'name'}
+					onclick={() => (youthBy = 'name')}>Name</button
 				>
 			</div>
 			{#if youthBy === 'patrol'}
@@ -1725,7 +1727,11 @@
 		color: #000;
 	}
 
-	.youth-by {
+	.group-by {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
 		margin-bottom: 0.5rem;
 	}
 

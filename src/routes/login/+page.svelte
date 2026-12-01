@@ -4,7 +4,6 @@
 	import { goto } from '$app/navigation';
 	import { asset } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import InstallHint from '#lib/components/InstallHint.svelte';
 	import { watchLoginAutofill } from '#lib/loginAutofill.js';
 	import { pagePath } from '#lib/paths.js';
 	import { app } from '#lib/services/index.js';
@@ -95,8 +94,6 @@
 		<p class="muted">Use your Scouts Australia member number and Terrain password.</p>
 	</header>
 
-	<InstallHint />
-
 	<form class="card login" onsubmit={logIn}>
 		<div class="field">
 			<label class="form-label" for="branch">Branch</label>
@@ -184,6 +181,11 @@
 			{loggingIn ? 'Logging in...' : 'Log In'}
 		</button>
 	</form>
+
+	<!-- The Reference works signed out: the way there, as the tab bar isn't shown on this page -->
+	<p class="reference-link">
+		<a href={pagePath('oas-reference/')}>Look up an "I" statement without logging in</a>
+	</p>
 
 	<p class="small muted privacy">
 		Your password goes only to Terrain and is never saved. Keeping you signed in keeps only
@@ -326,5 +328,10 @@
 		color: var(--text);
 		font-size: 0.7rem;
 		white-space: pre-wrap;
+	}
+
+	.reference-link {
+		margin: 1rem 0 0;
+		text-align: center;
 	}
 </style>

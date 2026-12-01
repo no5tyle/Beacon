@@ -136,6 +136,16 @@
 	let loadingMessage = $state('');
 	let expanded = $state<string[]>([]);
 	let filtersOpen = $state(false);
+	// On the page (not the installed Reference app), the filters other than search, folded away
+	let pageFiltersOpen = $state(false);
+	// How many of the folded filters are set, shown on the button
+	const setFilterCount = $derived(
+		(streamChoice !== CORE_STREAMS ? 1 : 0) +
+			(theme ? 1 : 0) +
+			(part ? 1 : 0) +
+			(where !== 'Any' ? 1 : 0) +
+			(stages.length > 0 ? 1 : 0)
+	);
 	let starred = $state<string[]>(readJson<string[]>(STARRED_KEY) ?? []);
 	let starredOnly = $state(false);
 	// Statements someone shared from their starred list, shown as they sent them. Not starred here unless
@@ -805,7 +815,7 @@
 			{/if}
 		</p>
 
-		{@render filterControls()}
+		<!-- Search first; the other filters fold away behind a button saying how many are set -->
 		<div class="search-row">
 			<div class="field">
 				<label class="form-label small" for="search">Search</label>
@@ -817,9 +827,25 @@
 					bind:value={search}
 				/>
 			</div>
-			<button type="button" class="btn btn-link btn-sm" onclick={clearFilters}>Clear filters</button
+			<button
+				type="button"
+				class="btn labelled-btn {pageFiltersOpen ? 'btn-primary' : 'btn-outline-primary'}"
+				aria-expanded={pageFiltersOpen}
+				aria-controls="reference-filters"
+				onclick={() => (pageFiltersOpen = !pageFiltersOpen)}
+				><Icon name="list" /> Filters{#if setFilterCount > 0}&nbsp;<span class="badge"
+						>{setFilterCount}</span
+					>{/if}</button
 			>
 		</div>
+		{#if pageFiltersOpen}
+			<div id="reference-filters" class="page-filters">
+				{@render filterControls()}
+				<button type="button" class="btn btn-link btn-sm" onclick={clearFilters}
+					>Clear filters</button
+				>
+			</div>
+		{/if}
 	</div>
 	<div class="button-row no-print">
 		{@render starredButton()}
@@ -869,6 +895,10 @@
 
 	.stages .chip-group {
 		gap: 0.25rem;
+	}
+
+	.page-filters {
+		margin-top: 0.5rem;
 	}
 
 	.search-row {

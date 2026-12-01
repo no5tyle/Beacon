@@ -107,13 +107,18 @@ test('Beacon Reference has its own web app manifest', async ({ page }) => {
 test.describe('phone', () => {
 	test.skip(({ isMobile }) => !isMobile, 'phone layout only');
 
-	test('signed out, the tabs are Login and the Reference', async ({ page }) => {
+	test('signed out, the tabs are Login and the Reference, though not over the login form', async ({
+		page
+	}) => {
 		await page.goto('login/');
-		await expect(page.locator('.tab-bar .tab-label')).toHaveText(['Login', 'Reference']);
-		await expect(page.locator('.tab-bar .tab.active')).toHaveText('Login');
-		await page.locator('.tab-bar a', { hasText: 'Reference' }).click();
+		// On the login page the bar would sit over the form, so a link goes to the Reference instead
+		await expect(page.locator('.tab-bar')).toHaveCount(0);
+		await page.getByRole('link', { name: 'Look up an "I" statement without logging in' }).click();
 		await expect(page).toHaveURL(/\/oas-reference\/$/);
+		await expect(page.locator('.tab-bar .tab-label')).toHaveText(['Login', 'Reference']);
 		await expect(page.locator('.tab-bar .tab.active')).toHaveText('Reference');
+		await page.locator('.tab-bar a', { hasText: 'Login' }).click();
+		await expect(page).toHaveURL(/\/login\/$/);
 	});
 
 	test('tab bar moves between pages and shows the current one', async ({ page }) => {

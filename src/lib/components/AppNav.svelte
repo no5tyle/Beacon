@@ -63,6 +63,7 @@
 	const main = $derived(tabs.main);
 	const more = $derived(tabs.more);
 	const onLogging = $derived(path.startsWith(`/${LOGGING_HREF}`));
+	const onLogin = $derived(path.startsWith('/login/'));
 	const onMorePage = $derived(onLogging || more.some((item) => isActive(item, path)));
 	const versionText = $derived(options.logging ? ' · logging on' : '');
 	const moreCount = $derived(moreBadge(more));
@@ -264,49 +265,53 @@
 	</div>
 {/if}
 
-<nav
-	class="tab-bar glass no-print"
-	class:minimized
-	class:compact={!options.signedIn}
-	aria-label="Main"
->
-	{#each main as item (item.href)}
-		<a
-			class="tab"
-			class:active={isActive(item, path) && !moreOpen}
-			class:current={isActive(item, path) && !onMorePage}
-			href={href(item)}
-			aria-label={item.badge ? `${item.shortTitle}, ${item.badge} waiting` : undefined}
-			onclick={expandOnTap}
-		>
-			<span class="tab-icon">
-				<Icon name={item.icon} />
-				{#if item.badge}<span class="badge tab-badge" aria-hidden="true">{item.badge}</span>{/if}
-			</span>
-			<span class="tab-label">{item.shortTitle}</span>
-		</a>
-	{/each}
-	{#if options.signedIn}
-		<button
-			type="button"
-			class="tab"
-			class:active={moreOpen || onMorePage}
-			class:current={onMorePage || !main.some((item) => isActive(item, path))}
-			aria-haspopup="true"
-			aria-expanded={moreOpen}
-			aria-label={moreCount > 0 ? `More, ${moreCount} waiting` : undefined}
-			onclick={(e) => {
-				if (expandOnTap(e)) moreOpen = !moreOpen;
-			}}
-		>
-			<span class="tab-icon">
-				<Icon name="ellipses" />
-				{#if moreCount > 0}<span class="badge tab-badge" aria-hidden="true">{moreCount}</span>{/if}
-			</span>
-			<span class="tab-label">More</span>
-		</button>
-	{/if}
-</nav>
+<!-- Not on the login page, where it would sit over the form and offer the page already open -->
+{#if !onLogin}
+	<nav
+		class="tab-bar glass no-print"
+		class:minimized
+		class:compact={!options.signedIn}
+		aria-label="Main"
+	>
+		{#each main as item (item.href)}
+			<a
+				class="tab"
+				class:active={isActive(item, path) && !moreOpen}
+				class:current={isActive(item, path) && !onMorePage}
+				href={href(item)}
+				aria-label={item.badge ? `${item.shortTitle}, ${item.badge} waiting` : undefined}
+				onclick={expandOnTap}
+			>
+				<span class="tab-icon">
+					<Icon name={item.icon} />
+					{#if item.badge}<span class="badge tab-badge" aria-hidden="true">{item.badge}</span>{/if}
+				</span>
+				<span class="tab-label">{item.shortTitle}</span>
+			</a>
+		{/each}
+		{#if options.signedIn}
+			<button
+				type="button"
+				class="tab"
+				class:active={moreOpen || onMorePage}
+				class:current={onMorePage || !main.some((item) => isActive(item, path))}
+				aria-haspopup="true"
+				aria-expanded={moreOpen}
+				aria-label={moreCount > 0 ? `More, ${moreCount} waiting` : undefined}
+				onclick={(e) => {
+					if (expandOnTap(e)) moreOpen = !moreOpen;
+				}}
+			>
+				<span class="tab-icon">
+					<Icon name="ellipses" />
+					{#if moreCount > 0}<span class="badge tab-badge" aria-hidden="true">{moreCount}</span
+						>{/if}
+				</span>
+				<span class="tab-label">More</span>
+			</button>
+		{/if}
+	</nav>
+{/if}
 
 <style>
 	/* Desktop: a see-through bar across the top with the app's name, and a sidebar of pages below it */

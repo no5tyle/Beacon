@@ -18,7 +18,11 @@ test('Approve, Award and Submit tabs list what waits, with who has voted', async
 	await expect(page.locator('.summary')).toHaveText(
 		'Mt Example Scouts · 4 to approve · 1 to award'
 	);
-	await expect(page.getByRole('tab')).toHaveText([/^Approve\s+4$/, /^Submit\s+2$/, /^Award\s+1$/]);
+	await expect(page.getByRole('tab')).toHaveText([
+		/^Approve\s+4$/,
+		/^Ready to submit\s+2$/,
+		/^Award\s+1$/
+	]);
 
 	// Reviews to approve, grouped by youth and named for what it is
 	const toApprove = page.getByRole('region', { name: /^To approve/ });
@@ -68,7 +72,11 @@ test('Approve, Award and Submit tabs list what waits, with who has voted', async
 	await page.getByRole('listbox', { name: 'Youth' }).getByLabel('Liam Smith').check();
 	await page.keyboard.press('Escape');
 	await expect(toApprove.locator('.approval-card')).toHaveCount(1);
-	await expect(page.getByRole('tab')).toHaveText([/^Approve\s+1$/, /^Submit\s+1$/, /^Award$/]);
+	await expect(page.getByRole('tab')).toHaveText([
+		/^Approve\s+1$/,
+		/^Ready to submit\s+1$/,
+		/^Award$/
+	]);
 	await page.getByRole('link', { name: 'View history' }).click();
 	await expect(page).toHaveURL(/\/approvals\/history\/$/);
 });
@@ -151,15 +159,15 @@ test('a badge on Approvals counts all three tabs, ready to submit found before t
 	} else await navigate(page, 'approvals/');
 
 	// The Submit tab is ready straight away
-	await expect(page.getByRole('tab', { name: /^Submit/ })).toContainText('2');
-	await page.getByRole('tab', { name: /^Submit/ }).click();
+	await expect(page.getByRole('tab', { name: /^Ready to submit/ })).toContainText('2');
+	await page.getByRole('tab', { name: /^Ready to submit/ }).click();
 	const ready = page.locator('section[aria-label="Ready to submit"]');
 	await ready.getByLabel('Submit Milestone 3 for Mia Brown').check();
 	await ready.getByRole('button', { name: 'Submit 1' }).click();
 	await ready.getByRole('button', { name: 'Yes, submit' }).click();
 	await expect(page.locator('.alert-success')).toContainText('Submitted Milestone 3');
 	// Submitted, it's off the Submit tab and the badge, until Terrain lists it to approve
-	await expect(page.getByRole('tab', { name: /^Submit/ })).toContainText('1');
+	await expect(page.getByRole('tab', { name: /^Ready to submit/ })).toContainText('1');
 	await expect(badge).toHaveText(isMobile ? '6' : /^6/);
 });
 
@@ -519,7 +527,7 @@ test('milestones and OAS stages with every requirement done but not yet submitte
 	await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'approvals/');
-	await page.getByRole('tab', { name: /^Submit/ }).click();
+	await page.getByRole('tab', { name: /^Ready to submit/ }).click();
 	const ready = page.locator('section[aria-label="Ready to submit"]');
 	// Liam has ticked all of Bushcraft 2, and Mia's Milestone 3 has every participate and lead
 	await expect(ready.locator('.group-heading')).toHaveText([/Liam Smith/, /Mia Brown/]);
@@ -537,7 +545,7 @@ test('ready milestones are ticked and submitted for review together, as the yout
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'approvals/');
-	await page.getByRole('tab', { name: /^Submit/ }).click();
+	await page.getByRole('tab', { name: /^Ready to submit/ }).click();
 	const ready = page.locator('section[aria-label="Ready to submit"]');
 	await ready.getByLabel('Submit Milestone 3 for Mia Brown').check();
 	await ready.getByRole('button', { name: 'Submit 1' }).click();
@@ -584,7 +592,7 @@ test("a milestone Terrain won't submit says which step failed and Terrain's reas
 	await fakeTerrain(page, { refuseSubmit: 'Milestone 2 must be awarded first' });
 	await logIn(page);
 	await navigate(page, 'approvals/');
-	await page.getByRole('tab', { name: /^Submit/ }).click();
+	await page.getByRole('tab', { name: /^Ready to submit/ }).click();
 	const ready = page.locator('section[aria-label="Ready to submit"]');
 	await ready.getByLabel('Submit Milestone 3 for Mia Brown').check();
 	await ready.getByRole('button', { name: 'Submit 1' }).click();
@@ -602,7 +610,7 @@ test('an OAS stage with everything ticked is submitted for review from Approvals
 	const terrain = await fakeTerrain(page);
 	await logIn(page);
 	await navigate(page, 'approvals/');
-	await page.getByRole('tab', { name: /^Submit/ }).click();
+	await page.getByRole('tab', { name: /^Ready to submit/ }).click();
 	const ready = page.locator('section[aria-label="Ready to submit"]');
 	await ready.getByRole('button', { name: 'Tick all' }).click();
 	await ready.getByRole('button', { name: 'Submit 2' }).click();
