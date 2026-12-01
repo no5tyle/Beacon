@@ -238,3 +238,21 @@ test('printed, just the statements: no filters, with longer explanations if aske
 	await expect(page.locator('#stream')).toBeHidden();
 	await expect(page.getByRole('heading', { name: 'OAS reference' })).toBeVisible();
 });
+
+test('signed in, an opened statement lists the youth without it', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'oas-reference/?stream=bushwalking&stage=4');
+	const statement = page.locator('.statement', { hasText: 'I can use a map and compass' });
+	// The stage's counts load once it's in view
+	await statement.scrollIntoViewIfNeeded();
+	await expect(page.locator('.count-key')).toHaveCount(1);
+	await expect(statement.locator('.lacking-names')).toHaveCount(0);
+	await statement.locator('.statement-text').click();
+	await expect(statement.locator('.lacking-names')).toHaveText(
+		'Not yet: Liam Smith, Mia Brown, Noah Jones'
+	);
+	// Closed again, they go
+	await statement.locator('.statement-text').click();
+	await expect(statement.locator('.lacking-names')).toHaveCount(0);
+});

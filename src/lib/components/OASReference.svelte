@@ -670,9 +670,14 @@
 								</span>
 							</span>
 						</div>
-						{#if groupCounts && printNames}
+						<!-- Who doesn't have it yet: on screen once opened, and printed when asked for -->
+						{#if groupCounts && (printNames || open)}
 							{@const without = lacking(groupCounts, statement.inputId)}
-							<div class="lacking-names small">
+							<div
+								class="lacking-names small"
+								class:on-screen={open}
+								class:not-printed={!printNames}
+							>
 								{without.length > 0 ? `Not yet: ${without.join(', ')}` : 'Everyone has this'}
 							</div>
 						{/if}
@@ -1268,6 +1273,10 @@
 		color: var(--muted);
 	}
 
+	.lacking-names.on-screen {
+		display: block;
+	}
+
 	/* Printing gives a plain checklist of what's on screen */
 	@media print {
 		.app-top,
@@ -1281,6 +1290,10 @@
 
 		.lacking-names {
 			display: block;
+		}
+
+		.lacking-names.not-printed {
+			display: none;
 		}
 
 		.statement-detail.print-only-detail {
