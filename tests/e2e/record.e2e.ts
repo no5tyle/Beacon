@@ -549,3 +549,19 @@ test('an activity whose title names no skill offers sign-off with every statemen
 	await next.getByRole('link', { name: 'Sign off for Mia' }).click();
 	await expect(page.locator('.theme-filter summary')).toContainText('All');
 });
+
+test("a youth's SIAs open straight to their projects in Manage SIAs", async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/unit-1-m0/');
+	await page.getByRole('tab', { name: 'Records' }).click();
+	await page.locator('.sia-link', { hasText: 'Rock climbing day' }).click();
+	await expect(page.locator('h2')).toHaveText('Manage SIAs');
+	await expect(page.getByRole('group', { name: 'Rock climbing day' })).toContainText('Complete');
+	await expect(page.getByRole('button', { name: 'New plan' })).toBeVisible();
+	// And from the heading's link
+	await page.goBack();
+	await page.getByRole('tab', { name: 'Records' }).click();
+	await page.getByRole('link', { name: 'Manage SIAs' }).click();
+	await expect(page.getByRole('group', { name: 'Rock climbing day' })).toBeVisible();
+});

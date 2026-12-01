@@ -225,9 +225,21 @@ export class AppState implements BeaconContext {
 					profiles.profiles.map((p) => p.member.id)
 				);
 			}
+			// One group, or else the group of the unit chosen last time on this device, so a leader in
+			// several groups isn't asked for the group and unit again on every login
 			const groups = this.groups;
-			this.groupId = groups.length === 1 ? groups[0].id : '';
-			this.groupName = groups.length === 1 ? groups[0].name : '';
+			const remembered = readSetting(UNIT_KEY);
+			const rememberedGroup = profiles.profiles.find(
+				(p) => p.group && p.unit?.id === remembered
+			)?.group;
+			const group =
+				groups.length === 1
+					? groups[0]
+					: rememberedGroup
+						? { id: rememberedGroup.id, name: rememberedGroup.name }
+						: null;
+			this.groupId = group?.id ?? '';
+			this.groupName = group?.name ?? '';
 			this.useRememberedUnit();
 			this.isSignedIn = true;
 			this.sessionExpired = false;

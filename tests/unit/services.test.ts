@@ -785,6 +785,26 @@ describe('app state', () => {
 		expect(stored['beacon-unit']).toBe('unit-1');
 	});
 
+	it('picks up the unit chosen last time in its own group, for a leader in several groups', async () => {
+		const profiles = leaderProfiles([
+			{ id: 'unit-1', name: 'Mt Example Scouts', section: 'scout' },
+			{ id: 'unit-2', name: 'Hill Cubs', section: 'cub' }
+		]);
+		profiles.profiles[1].group = { id: 'group-2', name: '2nd Hill', roles: ['group-leader'] };
+		const app = appFor({ profiles, members: [], records: {} });
+		await app.login('sa', '1', 'x');
+		// Nothing remembered: the group and unit are chosen
+		expect(app.groupName).toBe('');
+		expect(app.unitId).toBe('');
+
+		stored['beacon-unit'] = 'unit-2';
+		const again = appFor({ profiles, members: [], records: {} });
+		await again.login('sa', '1', 'x');
+		expect(again.groupName).toBe('2nd Hill');
+		expect(again.unitId).toBe('unit-2');
+		expect(again.section).toBe('cub');
+	});
+
 	it('treats someone without leader roles as a youth member', async () => {
 		const profiles = {
 			username: 'SA-7',

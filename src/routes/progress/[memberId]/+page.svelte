@@ -653,10 +653,19 @@
 			</details>
 		</section>
 
-		<h3>Special Interest Areas</h3>
+		<!-- Each project opens their projects in Manage SIAs, to carry on a plan or review -->
+		<div class="section-head">
+			<h3>Special Interest Areas</h3>
+			{#if !app.isYouth}
+				<a
+					class="btn btn-sm btn-outline-primary"
+					href={pagePath(`record/sia-plan/?member=${memberId}`)}>Manage SIAs</a
+				>
+			{/if}
+		</div>
 		<section class="card list">
 			{#each siaSummaries as sia, i (i)}
-				<div class="row sia">
+				{#snippet siaRow()}
 					<div class="row-main">
 						<div class="strong">{sia.area}</div>
 						<div class="small muted">{sia.project}</div>
@@ -665,7 +674,14 @@
 						<div>{sia.status}</div>
 						<div class="small muted">{shortDate(sia.updated)}</div>
 					</div>
-				</div>
+				{/snippet}
+				{#if app.isYouth}
+					<div class="row sia">{@render siaRow()}</div>
+				{:else}
+					<a class="row sia sia-link" href={pagePath(`record/sia-plan/?member=${memberId}`)}
+						>{@render siaRow()}</a
+					>
+				{/if}
 			{:else}
 				<div class="row muted">None yet</div>
 			{/each}
@@ -823,6 +839,11 @@
 	h3 {
 		margin: 1.25rem 0 0.5rem;
 		font-size: 1.125rem;
+	}
+
+	.sia-link {
+		color: inherit;
+		text-decoration: none;
 	}
 
 	.section-head {

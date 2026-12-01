@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import BackLink from '#lib/components/BackLink.svelte';
 	import ChooseUnit from '#lib/components/ChooseUnit.svelte';
 	import RecordSwitch from '#lib/components/RecordSwitch.svelte';
@@ -89,12 +90,18 @@
 		members
 			.youth(id)
 			.then((list) => {
-				if (id === app.unitId)
-					youth = sortBy(
-						list,
-						asc((m) => m.firstName),
-						asc((m) => m.lastName)
-					);
+				if (id !== app.unitId) return;
+				youth = sortBy(
+					list,
+					asc((m) => m.firstName),
+					asc((m) => m.lastName)
+				);
+				// From a youth's page: straight to their projects
+				const asked = page.url.searchParams.get('member');
+				if (asked && youth.some((y) => y.id === asked)) {
+					memberId = asked;
+					void openProjects();
+				}
 			})
 			.catch(
 				() => (message = { text: "Couldn't load the unit's youth from Terrain.", isError: true })
