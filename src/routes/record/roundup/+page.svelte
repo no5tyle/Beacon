@@ -268,20 +268,32 @@
 			asc((t) => t)
 		)
 	);
-	const themeStatements = (theme: string) =>
-		stages.flatMap((s) =>
-			s.statements
-				.filter((st) => themeOf(st) === theme && needing(s, st.inputId).length > 0)
-				.map((st) => ({ s, st }))
+	const themeCount = (theme: string) =>
+		stages.reduce(
+			(n, s) =>
+				n +
+				s.statements.filter((st) => themeOf(st) === theme && needing(s, st.inputId).length > 0)
+					.length,
+			0
 		);
-	const themePicked = (theme: string) => {
-		const list = themeStatements(theme);
-		return list.length > 0 && list.every(({ s, st }) => isPicked(s, st.inputId));
-	};
-	function toggleTheme(theme: string) {
-		const on = !themePicked(theme);
-		for (const { s, st } of themeStatements(theme))
-			if (isPicked(s, st.inputId) !== on) togglePicked(s, st.inputId);
+	// Themes filter the statements shown, to pick from; none chosen shows them all
+	let themeFilter = $state<string[]>([]);
+	const toggleTheme = (theme: string) =>
+		(themeFilter = themeFilter.includes(theme)
+			? themeFilter.filter((t) => t !== theme)
+			: [...themeFilter, theme]);
+	// Filtered, a theme's statements someone still needs; otherwise every statement
+	const shownStatements = (s: RoundupStage) =>
+		themeFilter.length === 0
+			? s.statements
+			: s.statements.filter(
+					(st) => themeFilter.includes(themeOf(st)) && needing(s, st.inputId).length > 0
+				);
+	function selectShown() {
+		for (const s of stages)
+			for (const st of shownStatements(s))
+				if (needing(s, st.inputId).length > 0 && !isPicked(s, st.inputId))
+					togglePicked(s, st.inputId);
 	}
 
 	const pickedStages = $derived(
@@ -751,26 +763,39 @@
 			<p class="muted">Loading the stages they're working on...</p>
 		{:else}
 			{#if themes.length > 0}
-				<div class="group-title">Pick by theme</div>
-				<div class="chip-group themes">
+				<div class="group-title">Show by theme</div>
+				<div class="chip-group themes" aria-label="Show by theme">
+					<button
+						type="button"
+						class="btn chip {themeFilter.length === 0 ? 'btn-primary' : 'btn-outline-primary'}"
+						aria-pressed={themeFilter.length === 0}
+						onclick={() => (themeFilter = [])}>All</button
+					>
 					{#each themes as theme (theme)}
 						<button
 							type="button"
-							class="btn chip {themePicked(theme) ? 'btn-primary' : 'btn-outline-primary'}"
-							aria-pressed={themePicked(theme)}
+							class="btn chip {themeFilter.includes(theme) ? 'btn-primary' : 'btn-outline-primary'}"
+							aria-pressed={themeFilter.includes(theme)}
 							onclick={() => toggleTheme(theme)}
-							>{theme}<span class="theme-count">{themeStatements(theme).length}</span></button
+							>{theme}<span class="theme-count">{themeCount(theme)}</span></button
 						>
 					{/each}
 				</div>
+				{#if themeFilter.length > 0}
+					<div class="end-row">
+						<button type="button" class="btn btn-link btn-sm" onclick={selectShown}
+							>Select all shown</button
+						>
+					</div>
+				{/if}
 			{/if}
-			{#each stages as s (s.stage.templateLink)}
+			{#each stages.filter((s) => shownStatements(s).length > 0) as s (s.stage.templateLink)}
 				<section class="stage-card">
 					<div class="stage-head">
 						<strong>{stageName(s.stage)}</strong>
 						<span class="small muted">{names(s.youthIds.filter((id) => chosen.includes(id)))}</span>
 					</div>
-					{#each s.statements as st (st.inputId)}
+					{#each shownStatements(s) as st (st.inputId)}
 						{@const need = needing(s, st.inputId)}
 						<label class="pick-row" class:disabled={need.length === 0}>
 							<input
@@ -798,7 +823,11 @@
 					{/each}
 				</section>
 			{:else}
-				<p class="muted">They aren't working on any stages yet. Add one below.</p>
+				<p class="muted">
+					{stages.length === 0
+						? "They aren't working on any stages yet. Add one below."
+						: 'No one needs a statement in these themes.'}
+				</p>
 			{/each}
 			<div class="field add-stage">
 				<label class="form-label small" for="add-stage">Add another stage</label>

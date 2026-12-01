@@ -36,8 +36,18 @@ test('works through a theme youth by youth, saving each as they move on', async 
 		/Camping Stage 2\s*Liam/,
 		/Camping Stage 4\s*Ava/
 	]);
-	// Picked by theme: the knots statements anyone still needs (Liam has all of Bushcraft 2)
+	// A theme shows only its statements anyone still needs (Liam has all of Bushcraft 2), to pick from
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await expect(page.locator('.stage-card .pick-row')).toHaveCount(5);
+	await expect(page.locator('.stage-card .pick-row').first()).toContainText('reef knot');
+	await expect(page.locator('.action-bar')).toContainText('0 statements');
+	await page.locator('.stage-card .pick-row input').first().check();
+	await expect(page.locator('.action-bar')).toContainText('1 statement');
+	await page.getByRole('button', { name: 'Select all shown' }).click();
+	await expect(page.locator('.action-bar')).toContainText('5 statements');
+	// All shows every statement again, with what's picked kept
+	await page.getByRole('button', { name: 'All', exact: true }).click();
+	await expect(page.locator('.stage-card .pick-row')).toHaveCount(42);
 	await expect(page.locator('.action-bar')).toContainText('5 statements');
 	await page.getByRole('button', { name: 'Work through' }).click();
 
@@ -151,6 +161,7 @@ test('by statement, Save now saves the ticks so far', async ({ page }) => {
 	await navigate(page, 'record/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await page.getByRole('button', { name: 'Select all shown' }).click();
 	await page.getByRole('button', { name: 'Work through' }).click();
 	await page.getByRole('tab', { name: 'By statement' }).click();
 	await page.getByLabel('Liam Smith').check();
@@ -175,6 +186,7 @@ test('leaving with ticks not yet saved asks first', async ({ page }) => {
 	await navigate(page, 'record/roundup/?ids=unit-1-m1');
 	await chooseStatements(page);
 	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await page.getByRole('button', { name: 'Select all shown' }).click();
 	await page.getByRole('button', { name: 'Work through' }).click();
 	await page.getByRole('tab', { name: 'By statement' }).click();
 	await page.getByLabel('Liam Smith').check();
