@@ -161,9 +161,12 @@
 				</div>{/if}
 		</div>
 		{#if youth.length > 0}
-			<a class="btn btn-outline-primary btn-sm" href={pagePath('progress/report/')}
-				><Icon name="print" /> Reports</a
-			>
+			<span class="head-links">
+				<a class="btn btn-outline-primary btn-sm" href={pagePath('record/roundup/')}>Roundup</a>
+				<a class="btn btn-outline-primary btn-sm" href={pagePath('progress/report/')}
+					><Icon name="print" /> Reports</a
+				>
+			</span>
 		{/if}
 	</div>
 
@@ -292,6 +295,13 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: 0.75rem;
+	}
+
+	.head-links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.4rem;
 	}
 
 	.page-head h2 {

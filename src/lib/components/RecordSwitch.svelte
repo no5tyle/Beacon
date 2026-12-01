@@ -1,6 +1,6 @@
 <!--
-	Moves between what Record can record: for leaders OAS statements, a unit activity, or a youth's SIA
-	plan; for youth, their own OAS or SIAs
+	Moves between what Record can record: for leaders OAS statements, a roundup with a few youth, a unit
+	activity, or a youth's SIA plan; for youth, their own OAS or SIAs
 -->
 <script lang="ts">
 	import { page } from '$app/state';
@@ -15,6 +15,7 @@
 				]
 			: [
 					{ href: 'oas/sign-off/', label: 'OAS' },
+					{ href: 'record/roundup/', label: 'Roundup' },
 					{ href: 'record/activity/', label: 'Activity' },
 					{ href: 'record/sia-plan/', label: 'SIA' }
 				]

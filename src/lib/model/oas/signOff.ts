@@ -31,7 +31,8 @@ export interface SignOffOutcome {
 	message: string;
 }
 
-const isDone = (record: UnitOASRecord | null | undefined, inputId: string) =>
+/** Whether a youth's record for a stage already has the statement */
+export const isDone = (record: UnitOASRecord | null | undefined, inputId: string) =>
 	record != null && isTrue(record.answers?.[inputId]);
 
 /** Where a youth stands for the chosen statements, from the unit's records for the stage */

@@ -25,6 +25,7 @@ import {
 	terrainReason
 } from '#lib/model/oas/milestoneReview.js';
 import { stageFor } from '#lib/model/insights/insightsCalculator.js';
+import type { StageRecord } from '#lib/model/oas/roundup.js';
 import {
 	latestByMember,
 	readyToSubmit,
@@ -77,6 +78,21 @@ export class RecordingService {
 	}
 
 	/** A youth's record for a stage, with the stage's statements and which are done */
+	/** A youth's OAS records, one for each stream and stage they have, for which stages they're working on */
+	async memberStageRecords(memberId: string): Promise<StageRecord[]> {
+		const records = await this.context.terrain.memberAchievements(
+			memberId,
+			'outdoor_adventure_skill'
+		);
+		return records
+			.filter((r) => r.achievement_meta?.stream)
+			.map((r) => ({
+				stream: r.achievement_meta?.stream ?? '',
+				stage: r.achievement_meta?.stage ?? 0,
+				status: r.status
+			}));
+	}
+
 	async loadStage(memberId: string, stage: OASStage): Promise<OASRecordingState> {
 		const template = await this.loadTemplate(stage);
 		const records = await this.context.terrain.memberAchievements(

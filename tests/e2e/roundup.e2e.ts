@@ -1,0 +1,139 @@
+// A roundup: a few youth, a themed set of statements from the stages they're working on, worked through
+// youth by youth or statement by statement, saving as each is finished with
+import { expect, test, type Page } from '@playwright/test';
+import { fakeTerrain, logIn, navigate } from './terrain.js';
+
+const saves = (writes: { request: string; body: unknown }[]) =>
+	writes.filter(
+		(w) => w.request.startsWith('POST achievements') || w.request.startsWith('PUT achievements')
+	);
+const answered = (body: unknown) =>
+	Object.entries((body as { answers?: Record<string, unknown> }).answers ?? {})
+		.filter(([key, value]) => value === true && !key.includes('_verif'))
+		.map(([key]) => key);
+
+async function chooseStatements(page: Page) {
+	await page.getByRole('button', { name: 'Choose statements' }).click();
+	await expect(page.locator('.stage-card').first()).toBeVisible();
+}
+
+test('works through a theme youth by youth, saving each as they move on', async ({ page }) => {
+	const terrain = await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/');
+	await page.getByRole('link', { name: 'Roundup' }).click();
+	await expect(page.locator('h2')).toHaveText('Roundup');
+	await page.getByLabel('Ava Nguyen').check();
+	await page.getByLabel('Liam Smith').check();
+	await chooseStatements(page);
+
+	// The stages each is working on: those started and still open, and the next in each core stream
+	await expect(page.locator('.stage-head')).toHaveText([
+		/Bushcraft Stage 2\s*Liam/,
+		/Bushcraft Stage 3\s*Ava/,
+		/Bushwalking Stage 3\s*Liam/,
+		/Bushwalking Stage 4\s*Ava/,
+		/Camping Stage 2\s*Liam/,
+		/Camping Stage 4\s*Ava/
+	]);
+	// Picked by theme: the knots statements anyone still needs (Liam has all of Bushcraft 2)
+	await page.getByRole('button', { name: /^Knots & Lashings/ }).click();
+	await expect(page.locator('.action-bar')).toContainText('5 statements');
+	await page.getByRole('button', { name: 'Work through' }).click();
+
+	// Ava first: her three stages' knots
+	await page.getByRole('tab', { name: 'By youth' }).click();
+	await expect(page.locator('.work-head h3')).toHaveText('Ava Nguyen');
+	const rows = page.locator('.pick-row');
+	await expect(rows).toHaveCount(3);
+	await rows.nth(0).locator('input').check();
+	await rows.nth(2).locator('input').check();
+	await expect(page.locator('.action-bar')).toContainText('2 ticks to save');
+	expect(saves(terrain.writes)).toHaveLength(0);
+
+	// Moving on saves hers: one save for each stage with something ticked
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page.locator('.work-head h3')).toHaveText('Liam Smith');
+	expect(saves(terrain.writes).map((w) => answered(w.body))).toEqual([
+		expect.arrayContaining(['bushcraft_3_knots']),
+		expect.arrayContaining(['camping_4_knots'])
+	]);
+
+	// Liam: everything, then finish, saving his
+	await page.getByRole('button', { name: 'Tick all' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary')).toBeVisible();
+	expect(saves(terrain.writes)).toHaveLength(4);
+	await expect(page.locator('.summary-youth', { hasText: 'Ava Nguyen' })).toContainText(
+		'Bushcraft Stage 3'
+	);
+	await expect(page.locator('.summary-youth', { hasText: 'Ava Nguyen' })).not.toContainText(
+		'Bushwalking Stage 4'
+	);
+	await expect(page.locator('.summary-youth', { hasText: 'Liam Smith' }).locator('li')).toHaveCount(
+		2
+	);
+	// Liam's Bushcraft 2 was already all done: it can go to the Unit Council from here
+	await expect(page.locator('.ready')).toContainText("Liam's Bushcraft Stage 2");
+	await page.getByRole('button', { name: 'Submit 1 for review' }).click();
+	await expect(page.locator('.result-row')).toContainText('Submitted for review');
+});
+
+test('works through statement by statement, from a youth’s page', async ({ page }) => {
+	const terrain = await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/unit-1-m0/');
+	await page.getByRole('tab', { name: 'Records' }).click();
+	await page.getByRole('link', { name: 'Roundup' }).click();
+	// Ava is already chosen
+	await expect(page.getByLabel('Ava Nguyen')).toBeChecked();
+	await page.getByLabel('Liam Smith').check();
+	await chooseStatements(page);
+	const bushwalking = (stage: number) =>
+		page.locator('.stage-card', { hasText: `Bushwalking Stage ${stage}` });
+	// Picked one by one: the review statement on Ava's Bushwalking 4 and Liam's Bushwalking 3; Ava has
+	// Bushwalking 4's map statement already, so it can't be picked for her
+	await expect(bushwalking(4).getByLabel(/I can use a map and compass/)).toBeDisabled();
+	await bushwalking(4)
+		.getByLabel(/I can talk about what went well/)
+		.check();
+	await bushwalking(3)
+		.getByLabel(/I can talk about what went well/)
+		.check();
+	await page.getByRole('button', { name: 'Work through' }).click();
+
+	await page.getByRole('tab', { name: 'By statement' }).click();
+	await expect(page.locator('.statement')).toHaveText(
+		'I can talk about what went well and what I would change.'
+	);
+	await expect(page.locator('.work-head')).toContainText('Bushwalking Stage 3');
+	await expect(page.locator('.work-head')).toContainText('1 of 2');
+	// Only the youth working on that stage
+	await expect(page.locator('.pick-row')).toHaveText([/Liam Smith/]);
+	await page.getByRole('button', { name: 'Tick everyone' }).click();
+	await page.getByRole('button', { name: 'Next' }).click();
+	await expect(page.locator('.work-head')).toContainText('Bushwalking Stage 4');
+	expect(saves(terrain.writes).map((w) => w.request)).toEqual([
+		expect.stringContaining('unit-1-m1')
+	]);
+	// Going back shows it saved
+	await page.getByRole('button', { name: 'Previous' }).click();
+	await expect(page.locator('.pick-row', { hasText: 'Liam Smith' })).toContainText('Saved');
+	await expect(page.locator('.pick-row input')).toBeDisabled();
+	await page.getByRole('button', { name: 'Next' }).click();
+
+	await page.getByLabel('Ava Nguyen').check();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary')).toBeVisible();
+	expect(saves(terrain.writes)).toHaveLength(2);
+	expect(answered(saves(terrain.writes)[1].body)).toContain('bushwalking_4_review');
+});
+
+test('a stage none of them is working on can be added, for all of them', async ({ page }) => {
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/?ids=unit-1-m0');
+	await chooseStatements(page);
+	await page.getByLabel('Add another stage').selectOption({ label: 'Cycling 2' });
+	await expect(page.locator('.stage-card', { hasText: 'Cycling Stage 2' })).toBeVisible();
+});

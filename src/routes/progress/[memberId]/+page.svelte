@@ -569,10 +569,18 @@
 		<div class="section-head">
 			<h3>Outdoor Adventure Skills</h3>
 			{#if !app.isYouth || memberId === app.memberId}
-				<a
-					class="btn btn-sm btn-outline-primary"
-					href={pagePath(`progress/${memberId}/record-oas/`)}>Record OAS</a
-				>
+				<span class="head-links">
+					{#if !app.isYouth}
+						<a
+							class="btn btn-sm btn-outline-primary"
+							href={pagePath(`record/roundup/?ids=${memberId}`)}>Roundup</a
+						>
+					{/if}
+					<a
+						class="btn btn-sm btn-outline-primary"
+						href={pagePath(`progress/${memberId}/record-oas/`)}>Record OAS</a
+					>
+				</span>
 			{/if}
 		</div>
 		<section class="card oas-card">
@@ -809,6 +817,13 @@
 		justify-content: space-between;
 		gap: 0.5rem;
 		margin: 1.25rem 0 0.5rem;
+	}
+
+	.head-links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.4rem;
 	}
 
 	.section-head h3 {
