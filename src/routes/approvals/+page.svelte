@@ -324,10 +324,11 @@
 		award: unitViews.reduce((n, v) => n + v.toAward.length, 0),
 		submit: unitViews.reduce((n, v) => n + v.ready.length, 0)
 	});
+	// Approve, Submit, then Award
 	const TABS: { key: Tab; label: string }[] = $derived([
 		{ key: 'approve', label: 'Approve' },
-		{ key: 'award', label: 'Award' },
-		...(youthView ? [] : [{ key: 'submit' as const, label: 'Submit' }])
+		...(youthView ? [] : [{ key: 'submit' as const, label: 'Submit' }]),
+		{ key: 'award', label: 'Award' }
 	]);
 	// Every youth with something listed, to filter by
 	const youthNames = $derived(

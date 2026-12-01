@@ -9,7 +9,7 @@ test('Approve, Award and Submit tabs list what waits, with who has voted', async
 	await expect(page.locator('.summary')).toHaveText(
 		'Mt Example Scouts · 4 to approve · 1 to award'
 	);
-	await expect(page.getByRole('tab')).toHaveText([/^Approve\s+4$/, /^Award\s+1$/, /^Submit\s+2$/]);
+	await expect(page.getByRole('tab')).toHaveText([/^Approve\s+4$/, /^Submit\s+2$/, /^Award\s+1$/]);
 
 	// Reviews to approve, grouped by youth and named for what it is
 	const toApprove = page.getByRole('region', { name: /^To approve/ });
@@ -59,7 +59,7 @@ test('Approve, Award and Submit tabs list what waits, with who has voted', async
 	await page.getByRole('listbox', { name: 'Youth' }).getByLabel('Liam Smith').check();
 	await page.keyboard.press('Escape');
 	await expect(toApprove.locator('.approval-card')).toHaveCount(1);
-	await expect(page.getByRole('tab')).toHaveText([/^Approve\s+1$/, /^Award$/, /^Submit\s+1$/]);
+	await expect(page.getByRole('tab')).toHaveText([/^Approve\s+1$/, /^Submit\s+1$/, /^Award$/]);
 	await page.getByRole('link', { name: 'View history' }).click();
 	await expect(page).toHaveURL(/\/approvals\/history\/$/);
 });
