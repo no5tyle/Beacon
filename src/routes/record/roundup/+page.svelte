@@ -157,6 +157,12 @@
 					if (!entry) wanted.push((entry = { stage, youthIds: [] }));
 					entry.youthIds.push(memberId);
 				}
+			// Stages already picked from stay, for all of them: e.g. the same statements with other youth
+			for (const link of Object.keys(picked)) {
+				const stage = list.find((s) => s.templateLink === link);
+				if (stage && !wanted.some((w) => w.stage.templateLink === link))
+					wanted.push({ stage, youthIds: [...chosen] });
+			}
 			const loaded = await Promise.all(
 				wanted.map((w) => loadStage(w.stage, w.youthIds).catch(() => null))
 			);
@@ -502,6 +508,38 @@
 		return `${nameOf(memberId)} · ${s ? stageName(s.stage) : ''}`;
 	};
 
+	/** After finishing: the same youth, choosing new statements from their stages as they now stand */
+	async function sameYouth() {
+		picked = {};
+		clearRound();
+		await goToStatements();
+	}
+
+	/** After finishing: the same statements, with other youth chosen next */
+	function sameStatements() {
+		chosen = [];
+		stages = [];
+		clearRound();
+		step = 'youth';
+	}
+
+	// With the same statements and new youth, straight on to working through once they're chosen
+	async function workThroughKept() {
+		await goToStatements();
+		if (pickedCount > 0) next();
+	}
+
+	function clearRound() {
+		ticks = {};
+		saved = {};
+		submitOutcomes = {};
+		problems = [];
+		message = '';
+	}
+
+	// Statements picked and kept from the last roundup, before their stages are loaded again
+	const keptCount = $derived(Object.values(picked).reduce((n, ids) => n + ids.length, 0));
+
 	function startAgain() {
 		step = 'youth';
 		stages = [];
@@ -590,10 +628,20 @@
 	{#if !unitId}
 		<ChooseUnit />
 	{:else if step === 'youth'}
-		<p class="muted small">
-			Sit with one youth or a few: pick them, then a themed set of "I" statements from the stages
-			they're working on, and go through them youth by youth or statement by statement.
-		</p>
+		{#if keptCount > 0}
+			<div class="alert alert-info small kept">
+				Keeping the {plural(keptCount, 'statement')} from the last roundup. Choose the youth, then work
+				through them, or
+				<button type="button" class="btn btn-link btn-sm inline" onclick={() => (picked = {})}
+					>pick new statements</button
+				>.
+			</div>
+		{:else}
+			<p class="muted small">
+				Sit with one youth or a few: pick them, then a themed set of "I" statements from the stages
+				they're working on, and go through them youth by youth or statement by statement.
+			</p>
+		{/if}
 		{#each youth as member (member.id)}
 			<label class="pick-row">
 				<input
@@ -613,12 +661,29 @@
 		{/each}
 		<div class="action-bar">
 			<span class="small muted">{chosen.length} youth</span>
-			<button
-				type="button"
-				class="btn btn-primary"
-				disabled={chosen.length === 0}
-				onclick={goToStatements}>Choose statements</button
-			>
+			{#if keptCount > 0}
+				<span class="done-buttons">
+					<button
+						type="button"
+						class="btn btn-outline-primary"
+						disabled={chosen.length === 0 || loading}
+						onclick={goToStatements}>Statements</button
+					>
+					<button
+						type="button"
+						class="btn btn-primary"
+						disabled={chosen.length === 0 || loading}
+						onclick={workThroughKept}>Work through</button
+					>
+				</span>
+			{:else}
+				<button
+					type="button"
+					class="btn btn-primary"
+					disabled={chosen.length === 0}
+					onclick={goToStatements}>Choose statements</button
+				>
+			{/if}
 		</div>
 	{:else if step === 'statements'}
 		<div class="small muted subtitle">For {names(chosen)}</div>
@@ -921,6 +986,17 @@
 					>
 				</div>
 			{/if}
+			<div class="again">
+				<button type="button" class="btn btn-outline-primary" disabled={saving} onclick={sameYouth}
+					>Same youth, new statements</button
+				>
+				<button
+					type="button"
+					class="btn btn-outline-primary"
+					disabled={saving}
+					onclick={sameStatements}>Same statements, other youth</button
+				>
+			</div>
 			{#each Object.entries(submitOutcomes) as [key, outcome] (key)}
 				<div class="result-row">
 					{@render resultIcon(outcome)}
@@ -1065,6 +1141,19 @@
 
 	.ready .btn {
 		margin-top: 0.5rem;
+	}
+
+	.again {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 1rem;
+	}
+
+	.kept .inline {
+		padding: 0;
+		vertical-align: baseline;
+		font-size: inherit;
 	}
 
 	.done-buttons {

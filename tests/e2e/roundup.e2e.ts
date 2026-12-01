@@ -194,3 +194,49 @@ test('leaving with ticks not yet saved asks first', async ({ page }) => {
 	await expect(page.locator('h2')).toHaveText('Roundup');
 	await expect(page.getByLabel('Liam Smith')).toBeChecked();
 });
+
+test('after finishing, the same statements with other youth, or the same youth with new statements', async ({
+	page
+}) => {
+	const terrain = await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'record/roundup/?ids=unit-1-m1');
+	await chooseStatements(page);
+	// Liam's Bushwalking 3 review statement
+	await page
+		.locator('.stage-card', { hasText: 'Bushwalking Stage 3' })
+		.getByLabel(/I can talk about what went well/)
+		.check();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await page.getByRole('tab', { name: 'By youth' }).click();
+	await page.getByRole('button', { name: 'Tick all' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary')).toBeVisible();
+
+	// The same statement, for Mia, who isn't working on that stage: it's offered for her all the same
+	await page.getByRole('button', { name: 'Same statements, other youth' }).click();
+	await expect(page.locator('.kept')).toContainText('Keeping the 1 statement');
+	await expect(page.getByLabel('Liam Smith')).not.toBeChecked();
+	await page.getByLabel('Mia Brown').check();
+	await page.getByRole('button', { name: 'Work through' }).click();
+	await expect(page.locator('.work-head h3')).toHaveText('Mia Brown');
+	await expect(page.locator('.group-title')).toHaveText(['Bushwalking Stage 3']);
+	await expect(page.locator('.pick-row')).toHaveText([/I can talk about what went well/]);
+	await page.getByRole('button', { name: 'Tick all' }).click();
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page.locator('.summary-youth')).toHaveText([/Mia Brown/]);
+	expect(saves(terrain.writes).map((w) => w.request)).toEqual([
+		expect.stringContaining('unit-1-m1'),
+		expect.stringContaining('unit-1-m2')
+	]);
+
+	// The same youth, Mia, choosing afresh from her stages as they now stand
+	await page.getByRole('button', { name: 'Same youth, new statements' }).click();
+	await expect(page.locator('.subtitle')).toHaveText('For Mia');
+	await expect(page.locator('.action-bar')).toContainText('0 statements');
+	await expect(
+		page
+			.locator('.stage-card', { hasText: 'Bushwalking Stage 3' })
+			.getByLabel(/I can talk about what went well/)
+	).toBeDisabled();
+});
