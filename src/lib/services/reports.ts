@@ -12,6 +12,8 @@ import type { BeaconContext } from './context.js';
 import { OASService } from './oas.js';
 
 export interface ReportStatement {
+	/** Terrain's id for it within the stage, e.g. for a Reference link */
+	inputId: string;
 	group: string;
 	label: string;
 	achieved: boolean;
@@ -21,6 +23,8 @@ export interface ReportStage {
 	stream: string;
 	streamDisplay: string;
 	stage: number;
+	/** The stage's template, e.g. "oas/bushwalking/4", which the Reference keys its statements by */
+	template: string;
 	/** "needed": not started, but needed for the section's award */
 	status: 'awarded' | 'approved' | 'started' | 'needed';
 	/** When it was awarded, as Terrain gives it, e.g. "2026-04-15" */
@@ -96,11 +100,17 @@ export class ReportService {
 						stream: record.achievement_meta?.stream ?? '',
 						streamDisplay: streamDisplay(record.achievement_meta?.stream ?? ''),
 						stage: record.achievement_meta?.stage ?? 0,
+						template: record.template!,
 						status: record.status === 'awarded' ? 'awarded' : complete ? 'approved' : 'started',
 						awarded: record.status === 'awarded' ? awardedOn(record) : '',
 						statements: statements(template, (record.answers as Answers | undefined) ?? null)
 							.filter((s) => !s.isLogbook)
-							.map((s) => ({ group: s.group, label: s.label, achieved: complete || s.alreadyDone }))
+							.map((s) => ({
+								inputId: s.inputId,
+								group: s.group,
+								label: s.label,
+								achieved: complete || s.alreadyDone
+							}))
 					};
 				} catch (error) {
 					console.warn('Report: no template for', record.template, error);
@@ -136,11 +146,12 @@ export class ReportService {
 						stream,
 						streamDisplay: streamDisplay(stream),
 						stage,
+						template: found.templateLink,
 						status: 'needed',
 						awarded: '',
 						statements: statements(template, null)
 							.filter((s) => !s.isLogbook)
-							.map((s) => ({ group: s.group, label: s.label, achieved: false }))
+							.map((s) => ({ inputId: s.inputId, group: s.group, label: s.label, achieved: false }))
 					};
 				} catch (error) {
 					console.warn('Report: no template for', stream, stage, error);
@@ -162,3 +173,15 @@ export class ReportService {
 		return template;
 	}
 }
+
+/**
+ * The Reference's keys for every statement still to do on a youth's stages: those started and not
+ * complete, and the core stages their award still needs. Only statement ids, nothing about the youth
+ */
+export const missingStatementKeys = (stages: readonly ReportStage[]): string[] =>
+	stages
+		.filter((s) => s.status === 'started' || s.status === 'needed')
+		.flatMap((s) => {
+			const path = s.template.replace(/^oas\//, '').replace(/\/latest\.json$/, '');
+			return s.statements.filter((st) => !st.achieved).map((st) => `${path}:${st.inputId}`);
+		});

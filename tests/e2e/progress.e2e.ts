@@ -218,3 +218,34 @@ test('a move up badge without room beside the name shows just the time', async (
 	await page.setViewportSize({ width: 1000, height: 700 });
 	await expect(ava).toHaveText(/^Moves up in (1|2)m$/);
 });
+
+test("a youth's page shares a Reference link listing every statement they still have to do", async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const win = window as unknown as { shared?: ShareData };
+		navigator.share = (data?: ShareData) => {
+			win.shared = data;
+			return Promise.resolve();
+		};
+	});
+	await fakeTerrain(page);
+	await logIn(page);
+	await navigate(page, 'progress/unit-1-m0/');
+	await page.getByRole('button', { name: "Share what's missing" }).click();
+	const shared = await page.waitForFunction(
+		() => (window as unknown as { shared?: ShareData }).shared
+	);
+	const data = (await shared.jsonValue()) as ShareData;
+	expect(data.title).toBe('Ava\'s "I" statements to do');
+	const count = Number(/^(\d+) "I" statements Ava still has to do/.exec(data.text ?? '')?.[1]);
+	expect(count).toBeGreaterThan(0);
+	// Only the statements in the link, nothing about Ava
+	expect(data.url).toMatch(/\/reference\/\?list=/);
+	expect(data.url).not.toMatch(/Ava|unit-1-m0/);
+
+	// Opened, the Reference lists just those statements
+	await page.goto(data.url!);
+	await expect(page.locator('.statement')).toHaveCount(count);
+	await expect(page.locator('.statement').first()).toContainText('I can');
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missingCoreStages } from '#lib/services/reports.js';
+import { missingCoreStages, missingStatementKeys } from '#lib/services/reports.js';
 
 describe('missingCoreStages', () => {
 	const stages = (...list: [string, number][]) =>
@@ -45,5 +45,37 @@ describe('missingCoreStages', () => {
 
 	it('needs nothing where the award needs no stage', () => {
 		expect(missingCoreStages([], 0)).toEqual([]);
+	});
+});
+
+describe('missingStatementKeys', () => {
+	const stage = (
+		template: string,
+		status: 'awarded' | 'approved' | 'started' | 'needed',
+		achieved: boolean[]
+	) => ({
+		stream: 'x',
+		streamDisplay: 'X',
+		stage: 1,
+		template,
+		status,
+		awarded: '',
+		statements: achieved.map((done, i) => ({
+			inputId: `i${i}`,
+			group: 'Do',
+			label: '',
+			achieved: done
+		}))
+	});
+
+	it('keys the statements still to do on started and needed stages, as the Reference does', () => {
+		expect(
+			missingStatementKeys([
+				stage('oas/bushwalking/4', 'started', [true, false, false]),
+				stage('oas/camping/5/latest.json', 'needed', [false]),
+				stage('oas/bushcraft/2', 'awarded', [true, true]),
+				stage('oas/alpine/skiing/4', 'approved', [true])
+			])
+		).toEqual(['bushwalking/4:i1', 'bushwalking/4:i2', 'camping/5:i0']);
 	});
 });

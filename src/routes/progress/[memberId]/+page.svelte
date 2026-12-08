@@ -20,7 +20,11 @@
 	import { readInsightsSettings } from '#lib/stores/storage.js';
 	import { asc, desc, sortBy } from '#lib/model/util.js';
 	import { pagePath } from '#lib/paths.js';
-	import { app, insights, members, progress } from '#lib/services/index.js';
+	import { app, insights, members, progress, reports } from '#lib/services/index.js';
+	import { missingStatementKeys } from '#lib/services/reports.js';
+	import { rulesFor } from '#lib/model/insights/settings.js';
+	import { emptyReferenceLink, referenceLinkToQuery } from '#lib/model/oas/reference.js';
+	import { share } from '#lib/share.js';
 	import {
 		milestoneInProgress,
 		milestoneNeedsOf,
@@ -64,6 +68,42 @@
 			})
 			.catch(() => (loadError = "Couldn't load their progress from Terrain."));
 	});
+
+	// A Reference link listing every statement still to do on their stages, to send to them or a parent.
+	// The link holds only the statements, nothing about the youth
+	let sharing = $state(false);
+	let shareMessage = $state('');
+	async function shareMissing() {
+		if (sharing) return;
+		sharing = true;
+		shareMessage = '';
+		try {
+			const stages = await reports.oasStages(
+				memberId,
+				showNonCoreOAS,
+				rulesFor(saved, app.section).coreStageRequired
+			);
+			const keys = missingStatementKeys(stages);
+			if (keys.length === 0) {
+				shareMessage = 'Nothing left to do on their stages.';
+				return;
+			}
+			const query = referenceLinkToQuery({ ...emptyReferenceLink(), list: keys });
+			const url = new URL(pagePath('reference/') + query, location.href).href;
+			const first = details?.member.firstName ?? '';
+			const result = await share(
+				`${first ? `${first}'s` : 'OAS'} "I" statements to do`,
+				`${keys.length} "I" statements ${first || 'they'} still ${first ? 'has' : 'have'} to do, in Beacon Reference`,
+				url
+			);
+			shareMessage =
+				result === 'copied' ? 'Link copied' : result === 'failed' ? "Couldn't share the link" : '';
+		} catch {
+			shareMessage = "Couldn't load their OAS from Terrain.";
+		} finally {
+			sharing = false;
+		}
+	}
 
 	async function loadInsights() {
 		if (!details) return;
@@ -410,7 +450,16 @@
 			{/if}
 
 			{#if report.stages.length > 0}
-				<h3>Outstanding OAS requirements</h3>
+				<div class="section-head">
+					<h3>Outstanding OAS requirements</h3>
+					<button
+						type="button"
+						class="btn btn-sm btn-outline-primary"
+						disabled={sharing}
+						onclick={shareMissing}><Icon name="share-boxed" /> Share what's missing</button
+					>
+				</div>
+				{#if shareMessage}<p class="small muted share-message" role="status">{shareMessage}</p>{/if}
 				<section class="card list">
 					{#each outstandingStages as stage (`${stage.stream}/${stage.stage}`)}
 						<details class="stage-detail" open={stage.isClose}>
